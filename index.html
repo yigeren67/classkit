@@ -64,6 +64,24 @@
     font-size:13.5px;background:rgba(255,255,255,.06)}
   
 
+
+/* 下载离线版：整个工具就是一个文件，存到桌面双击就能用 */
+(function(){
+  const btn = document.getElementById("offlineBtn");
+  if (!btn) return;
+  btn.addEventListener("click", e => {
+    e.preventDefault();
+    const html = "<!doctype html>\n" + document.documentElement.outerHTML;
+    const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "班务盒子.html";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    btn.textContent = "✅ 已下载，放到桌面双击打开";
+  });
+})();
+
 /* 安装到桌面（PWA） */
 (function(){
   if ("serviceWorker" in navigator && location.protocol.startsWith("http"))
@@ -596,6 +614,7 @@
         <a class="main" href="#" id="installBtn">⬇️ 安装到桌面</a>
         <a class="ghost" style="border-color:var(--line);color:var(--ink)" href="#" id="shareBtn">📤 分享给同学</a>
         <a class="ghost" style="border-color:var(--line);color:var(--ink)" href="#" id="qrBtn">🖼️ 生成二维码海报</a>
+        <a class="ghost" style="border-color:var(--line);color:var(--ink)" href="#" id="offlineBtn">💾 下载离线版到桌面</a>
       </div>
     </div>
   </section>
@@ -1204,6 +1223,24 @@ refreshCount();
 
 
 
+
+
+/* 下载离线版：整个工具就是一个文件，存到桌面双击就能用 */
+(function(){
+  const btn = document.getElementById("offlineBtn");
+  if (!btn) return;
+  btn.addEventListener("click", e => {
+    e.preventDefault();
+    const html = "<!doctype html>\n" + document.documentElement.outerHTML;
+    const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "班务盒子.html";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    btn.textContent = "✅ 已下载，放到桌面双击打开";
+  });
+})();
 
 /* 安装到桌面（PWA） */
 (function(){
