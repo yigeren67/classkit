@@ -220,7 +220,7 @@
   .count-badge{margin-left:auto;background:var(--soft);border:1px solid var(--line);
     border-radius:999px;padding:7px 15px;font-size:14px}
   .count{font-weight:800;color:var(--board);font-size:17px}
-  .tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:6px}
+  .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:6px}
   .tabs button{border-radius:16px;padding:14px 6px 12px;text-align:center;background:#fff;
     display:flex;flex-direction:column;align-items:center;gap:5px;min-height:0}
   .tabs .ic{font-size:24px;line-height:1}
@@ -262,6 +262,17 @@
   .role-tag{background:var(--soft);border:1px solid var(--line);color:var(--board);
     border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:700;flex:none}
   .role-tag.leader{background:#fff1e6;border-color:#f5c9a8;color:var(--orange2)}
+  .absent-grid{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+  .absent-grid button{border-radius:999px;padding:7px 14px;font-size:14.5px}
+  .absent-grid button[aria-pressed="true"]{background:#fde8e0;border-color:#f0b79c;
+    color:#b34a12;font-weight:700;text-decoration:line-through}
+  .log-card{background:#fff;border:1px solid var(--line);border-radius:16px;
+    padding:18px 20px;margin-top:14px;box-shadow:0 4px 14px rgba(28,43,37,.06)}
+  .log-card h3{margin:0 0 10px;font-size:18px;color:var(--board)}
+  .log-card p{margin:6px 0;font-size:15.5px;line-height:1.7}
+  .log-card .big{font-size:20px;font-weight:800;color:var(--orange2)}
+  .log-hist{margin-top:16px}
+  .log-hist h4{margin:0 0 8px;font-size:15px;color:var(--muted)}
   .table-wrap{overflow-x:auto;margin-top:14px;border:1px solid var(--line);border-radius:14px}
   table{border-collapse:collapse;width:100%;background:#fff;font-size:15px;min-width:560px}
   th,td{border-bottom:1px solid var(--line);padding:10px;text-align:center}
@@ -300,7 +311,7 @@
   .cert .why{font-size:16.5px;color:#444;margin:15px auto;max-width:520px;line-height:2}
   .cert .from{display:flex;justify-content:space-between;max-width:560px;margin:28px auto 0;
     color:#444;font-size:15px;text-align:left}
-  /* 五个工具介绍 */
+  /* 六个工具介绍 */
   .feat{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:center;
     background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
     padding:26px;margin-top:16px;box-shadow:var(--shadow)}
@@ -373,7 +384,7 @@
     <a class="logo" href="#top">班务盒子<span>ClassKit</span></a>
     <div class="nav-links">
       <a href="#tool">打开工具</a>
-      <a href="#features">五个工具</a>
+      <a href="#features">六个工具</a>
       <a href="#how">怎么用</a>
       <a href="#faq">常见问题</a>
       <a class="star-btn" href="https://github.com/yigeren67/classkit" target="_blank" rel="noopener">⭐ GitHub</a>
@@ -386,7 +397,7 @@
     <div>
       <h1>班务盒子<span class="en">CLASSKIT</span></h1>
       <p class="slogan">名单粘进来，表格排出来。</p>
-      <p class="sub">班长和学委的免费工具箱。一份名单，随机分组、座位表、值日表、签到表、批量奖状，点一下就排好。</p>
+      <p class="sub">班长和学委的免费工具箱。一份名单，随机分组、座位表、值日表、签到表、批量奖状、班级日志，点一下就排好。</p>
       <div class="cta">
         <a class="main" href="#tool">开始排表</a>
         <a class="ghost" href="#tool" id="heroSample">载入示例看看</a>
@@ -431,6 +442,7 @@
         <button type="button" data-tab="duty" aria-pressed="false"><span class="ic">🧹</span><span class="t">值日表</span><span class="d">轮排不重不漏</span></button>
         <button type="button" data-tab="sign" aria-pressed="false"><span class="ic">✍️</span><span class="t">签到表</span><span class="d">打印直接签</span></button>
         <button type="button" data-tab="cert" aria-pressed="false"><span class="ic">🏆</span><span class="t">批量奖状</span><span class="d">一人一张</span></button>
+        <button type="button" data-tab="log" aria-pressed="false"><span class="ic">📒</span><span class="t">班级日志</span><span class="d">请假实到大事</span></button>
       </div>
     </div>
 
@@ -509,12 +521,42 @@
       <div id="certOut"><div class="empty">点「生成奖状」，奖状会出现在这里</div></div>
     </div>
 
+
+    <div class="panel" id="panel-log">
+      <div class="toolbar no-print">
+        <div class="row">
+          <label>日期 <input type="date" id="logDate"></label>
+          <span class="count-badge" style="margin-left:0">应到 <span class="count" id="logShould">0</span> 人 · 实到 <span class="count" id="logActual">0</span> 人</span>
+        </div>
+        <p class="hint" style="margin:12px 0 0">点一下名字标记请假，再点一次取消。名单在上面粘贴或导入。</p>
+        <div class="absent-grid" id="absentGrid"></div>
+        <div style="margin-top:10px">
+          <div class="row">
+            <b>📰 今日大事（新闻）</b>
+            <button id="newsBtn" type="button">刷新今日新闻</button>
+          </div>
+          <p class="hint" style="margin:8px 0 0">每天 60 秒读懂世界，勾选几条放进日志。新闻来自公开接口，只取标题。</p>
+          <div id="newsList" style="margin-top:10px"></div>
+        </div>
+        <label style="display:block;margin-top:12px">班级大事（自己写）
+          <textarea id="logEvent" placeholder="比如：下午班会课，运动会报名截止，数学测验……" style="min-height:72px;margin-top:8px"></textarea>
+        </label>
+        <div class="row" style="margin-top:12px">
+          <button class="primary" id="logBtn" type="button">生成今日日志</button>
+          <button id="logCopyBtn" type="button">复制结果</button>
+          <button onclick="window.print()" type="button">打印 / 存 PDF</button>
+        </div>
+      </div>
+      <div id="logOut"><div class="empty">选好请假人、写下今日大事，点「生成今日日志」</div></div>
+      <div class="log-hist no-print" id="logHist"></div>
+    </div>
+
     <p class="status no-print" id="status" role="status"></p>
   </section>
   </section>
 
   <section class="block reveal" id="features">
-    <h2 class="title">一个盒子，五件工具</h2>
+    <h2 class="title">一个盒子，六件工具</h2>
     <p class="lead">都是班里每周真要排的表。以前在 Excel 里折腾半小时，现在粘贴名单点一下。</p>
 
     <div class="feat">
@@ -727,6 +769,14 @@ function refreshCount() {
   $("count").textContent = st.length + (sc ? "（" + sc + " 人带成绩）" : "");
 }
 $("roster").addEventListener("input", refreshCount);
+/* 名单存本机，下次打开还在（只存浏览器本地，不上传） */
+try {
+  const saved = localStorage.getItem("classkit-roster");
+  if (saved) { $("roster").value = saved; refreshCount(); }
+} catch (_) {}
+setInterval(() => {
+  try { localStorage.setItem("classkit-roster", $("roster").value); } catch (_) {}
+}, 800);
 $("sampleBtn").addEventListener("click", () => {
   $("roster").value = SAMPLE.join("\n"); refreshCount();
   setStatus("示例名单已载入，共 " + SAMPLE.length + " 人，点上面的工具试试。");
@@ -1202,6 +1252,134 @@ $("signBtn").addEventListener("click", () => {
   html += "</table></div>";
   $("signOut").innerHTML = html;
   setStatus("签到表生成了，共 " + names.length + " 人。点「打印 / 存 PDF」就能用。");
+});
+
+
+/* ---- 班级日志：请假人 / 日期 / 实到人数 / 今日大事 ---- */
+let logText = "";
+const absentSet = new Set();
+function logNames() {
+  return parseStudents().map(s => s.name);
+}
+function renderAbsent() {
+  const names = logNames();
+  const grid = $("absentGrid");
+  if (!names.length) {
+    grid.innerHTML = '<span class="hint">先在上面粘贴或导入名单，这里会出现全班名字，点谁谁请假。</span>';
+  } else {
+    grid.innerHTML = names.map(n =>
+      `<button type="button" data-name="${esc(n)}" aria-pressed="${absentSet.has(n)}">${esc(n)}</button>`).join("");
+    grid.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+      const n = b.dataset.name;
+      absentSet.has(n) ? absentSet.delete(n) : absentSet.add(n);
+      b.setAttribute("aria-pressed", absentSet.has(n));
+      renderLogCount();
+    }));
+  }
+  renderLogCount();
+}
+function renderLogCount() {
+  const total = logNames().length;
+  const absent = logNames().filter(n => absentSet.has(n)).length;
+  $("logShould").textContent = total;
+  $("logActual").textContent = total - absent;
+}
+function logHistory() {
+  try { return JSON.parse(localStorage.getItem("classkit-logs") || "[]"); }
+  catch (_) { return []; }
+}
+function renderLogHist() {
+  const hist = logHistory();
+  $("logHist").innerHTML = hist.length
+    ? "<h4>最近的日志（存在本机浏览器）</h4>" + hist.slice(0, 7).map(h =>
+        `<div class="log-card" style="margin-top:8px;padding:12px 16px">
+           <p><b>${esc(h.date)}</b> · 实到 ${h.actual}/${h.should} 人
+           ${h.absent.length ? "· 请假：" + esc(h.absent.join("、")) : "· 全勤"}
+           ${h.event ? "<br>" + esc(h.event) : ""}</p></div>`).join("")
+    : "";
+}
+$("logDate").value = new Date().toISOString().slice(0, 10);
+$("roster").addEventListener("input", renderAbsent);
+document.querySelector('[data-tab="log"]').addEventListener("click", renderAbsent);
+let lastRoster = "";
+setInterval(() => {
+  const v = $("roster").value;
+  if (v !== lastRoster) { lastRoster = v; renderAbsent(); }
+}, 600);
+renderAbsent();
+renderLogHist();
+
+/* 今日大事新闻：60s 公开接口，勾选进日志 */
+let newsItems = [];
+async function loadNews() {
+  const box = $("newsList");
+  box.innerHTML = '<span class="hint">正在取今日新闻…</span>';
+  try {
+    let j = null;
+    const dateQ = $("logDate").value ? "?date=" + $("logDate").value : "";
+    for (const url of ["https://60s.b23.run/v2/60s" + dateQ, "https://60s.viki.moe/v3/60s" + dateQ]) {
+      try {
+        const r = await fetch(url);
+        if (!r.ok) continue;
+        j = await r.json();
+        break;
+      } catch (_) {}
+    }
+    if (!j) throw new Error("no api");
+    const data = j.data || j;
+    let items = data.news || data.items || data.list || [];
+    if (items.length && typeof items[0] === "object")
+      items = items.map(x => x.title || x.text || x.content || "").filter(Boolean);
+    newsItems = items.slice(0, 15);
+    if (!newsItems.length) throw new Error("empty");
+    box.innerHTML = newsItems.map((t, i) =>
+      `<label style="display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px dashed #eee3c8;font-size:15px;line-height:1.55;cursor:pointer">
+         <input type="checkbox" class="news-check" value="${i}" style="margin-top:4px;flex:none">
+         <span>${i + 1}. ${esc(t)}</span></label>`).join("");
+  } catch (_) {
+    newsItems = [];
+    box.innerHTML = '<span class="hint">新闻没取到（网络或接口问题），可以点刷新重试，或在下面自己写。</span>';
+  }
+}
+$("newsBtn").addEventListener("click", loadNews);
+$("logDate").addEventListener("change", loadNews);
+document.querySelector('[data-tab="log"]').addEventListener("click", () => {
+  if (!newsItems.length) loadNews();
+});
+
+$("logBtn").addEventListener("click", () => {
+  const names = logNames();
+  if (!names.length) { setStatus("先在上面粘贴或导入名单。"); return; }
+  const dateVal = $("logDate").value || new Date().toISOString().slice(0, 10);
+  const d = new Date(dateVal + "T00:00:00");
+  const week = "日一二三四五六"[d.getDay()];
+  const dateStr = `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日（周${week}）`;
+  const absent = names.filter(n => absentSet.has(n));
+  const actual = names.length - absent.length;
+  const picked = [...document.querySelectorAll(".news-check:checked")]
+    .map(c => newsItems[Number(c.value)]).filter(Boolean);
+  const own = $("logEvent").value.trim();
+  const event = [picked.length ? "📰 " + picked.join("\n📰 ") : "", own]
+    .filter(Boolean).join("\n");
+  $("logOut").innerHTML =
+    `<div class="log-card"><h3>📒 班级日志 · ${dateStr}</h3>
+     <p>应到 ${names.length} 人，实到 <span class="big">${actual}</span> 人${absent.length ? `，请假 ${absent.length} 人` : "，全勤 🎉"}</p>
+     ${absent.length ? `<p><b>请假人：</b>${esc(absent.join("、"))}</p>` : ""}
+     ${event ? `<p><b>今日大事：</b>${esc(event).replace(/\n/g, "<br>")}</p>` : ""}
+    </div>`;
+  logText = `📒 班级日志 ${dateStr}\n应到${names.length}人，实到${actual}人` +
+    (absent.length ? `，请假${absent.length}人：${absent.join("、")}` : "，全勤") +
+    (event ? `\n今日大事：${event}` : "");
+  const hist = logHistory().filter(h => h.date !== dateStr);
+  hist.unshift({ date: dateStr, should: names.length, actual, absent, event });
+  try { localStorage.setItem("classkit-logs", JSON.stringify(hist.slice(0, 60))); } catch (_) {}
+  renderLogHist();
+  setStatus("今日日志生成好了，复制结果可以直接发班群或班主任。");
+});
+$("logCopyBtn").addEventListener("click", async () => {
+  if (!logText) { setStatus("先生成今日日志，再复制。"); return; }
+  await navigator.clipboard.writeText(logText);
+  setStatus("已复制，发给班主任或班群吧。");
 });
 
 /* ---- 批量奖状 ---- */
