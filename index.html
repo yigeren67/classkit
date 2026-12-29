@@ -280,11 +280,14 @@
     <p class="lead">不用下载，不用注册。粘贴名单，选个工具，结果直接复制发班群，或者打印出来。</p>
     <section class="card no-print">
     <h2><span class="step">1</span>粘贴名单</h2>
-    <p class="hint">一行一个名字；也可以从 Excel 整列复制粘贴，或用逗号、空格分隔。带学号也行（如「20260101 张三」）。想按成绩均衡分组，就在名字后面加分数（如「张三 92」），从 Excel 复制姓名和成绩两列粘贴也可以。</p>
+    <p class="hint">一行一个名字；也可以从 Excel 整列复制粘贴，或用逗号、空格分隔。带学号也行（如「20260101 张三」）。想按成绩均衡分组，就在名字后面加分数（如「张三 92」）。嫌一个个输麻烦，就点「导入成绩单」：Excel 文件最准，截图其次，拍照也行，姓名和总分自动填进来，文件不上传。</p>
     <textarea id="roster" placeholder="张三&#10;李四&#10;王五&#10;……"></textarea>
     <div class="row" style="margin-top:12px">
+      <button class="primary" id="ocrBtn" type="button">📷 导入成绩单（Excel / 截图 / 照片）</button>
+      <input type="file" id="ocrFile" accept="image/*,.xlsx,.xls,.csv" hidden>
       <button id="sampleBtn" type="button">载入示例名单试试</button>
       <button id="clearBtn" type="button">清空</button>
+      <p class="status" id="rosterStatus" style="flex-basis:100%"></p>
       <span class="count-badge">已识别 <span class="count" id="count">0</span> 人</span>
     </div>
   </section>
@@ -460,6 +463,8 @@
       <p>不会。值日表按名单顺序轮排，每个人轮到的次数最多差一次。</p></details>
     <details><summary>奖状只想给几个人发怎么办？</summary>
       <p>先把名单删到只剩获奖同学，再生成奖状。打印时一张奖状一页纸。</p></details>
+    <details><summary>拍照识别准吗？照片会上传吗？</summary>
+      <p>对着打印的成绩单拍，姓名和分数基本能认全；手写的、反光的、歪得厉害的会打折。识别完会填进名单框，你扫一眼改掉错字再用。照片只在你的浏览器里识别，不上传。第一次用要下载中文识别包（约十几 MB），之后浏览器会缓存。</p></details>
     <details><summary>手机上能用吗？</summary>
       <p>能。页面为手机做了适配，座位表可以导出图片，表格可以存成 PDF。把链接发到班群，班长学委点开就能用。</p></details>
     <details><summary>真的免费吗？</summary>
@@ -591,6 +596,166 @@ $("sampleBtn").addEventListener("click", () => {
 $("clearBtn").addEventListener("click", () => {
   $("roster").value = ""; refreshCount(); setStatus("");
 });
+/* 拍照识别名单：本地 OCR，照片不上传 */
+let ocrWorker = null;
+function loadScript(src) {
+  return new Promise((res, rej) => {
+    const el = document.createElement("script");
+    el.src = src; el.onload = res; el.onerror = rej;
+    document.head.appendChild(el);
+  });
+}
+function parseOcrText(text) {
+  const skip = /姓名|成绩|分数|总分|序号|学号|排名|班级|科目|语文|数学|英语|平均|合计|得分/;
+  const out = [];
+  for (let line of text.split(/\r?\n/)) {
+    line = line.replace(/\s+/g, " ").trim();
+    if (!line || skip.test(line)) continue;
+    const nameM = line.match(/[\u4e00-\u9fa5]{2,4}/);
+    if (!nameM) continue;
+    const after = line.slice(line.indexOf(nameM[0]) + nameM[0].length);
+    const decimals = (after.match(/\d+\.\d+/g) || []).map(Number)
+      .filter(n => n > 0 && n <= 1000);
+    const ints = (after.match(/\d+(?!\.\d)/g) || []).map(Number)
+      .filter(n => n > 0 && n <= 1000);
+    // 成绩单里得分通常带小数（如 612.00），第一个就是总分；
+    // 排名是小整数。没小数时取最大的整数当分数。
+    let score = null;
+    if (decimals.length) score = decimals[0];
+    else if (ints.length) score = Math.max(...ints);
+    out.push(score === null ? nameM[0] : nameM[0] + " " + score);
+  }
+  return [...new Set(out)];
+}
+async function parseSpreadsheet(file) {
+  if (!window.XLSX)
+    await loadScript("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js");
+  const buf = await file.arrayBuffer();
+  const wb = XLSX.read(buf, { type: "array" });
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+  // 找表头：含「姓名」的行；总分列优先「总分」附近的「得分」，其次第一个数字列
+  let headIdx = -1, nameCol = -1, scoreCol = -1;
+  for (let r = 0; r < Math.min(rows.length, 6); r++) {
+    const row = rows[r].map(c => String(c).trim());
+    const nc = row.findIndex(c => c.includes("姓名"));
+    if (nc === -1) continue;
+    headIdx = r; nameCol = nc;
+    let totalCol = row.findIndex(c => c.includes("总分"));
+    if (totalCol !== -1) {
+      // 总分是合并表头，下一行同列或附近是「得分」
+      const next = (rows[r + 1] || []).map(c => String(c).trim());
+      scoreCol = next.findIndex((c, i) => i >= totalCol && c.includes("得分"));
+      if (scoreCol === -1) scoreCol = totalCol;
+    } else {
+      scoreCol = row.findIndex(c => c.includes("得分") || c.includes("成绩") || c.includes("分数"));
+    }
+    break;
+  }
+  const out = [];
+  const start = headIdx === -1 ? 0 : headIdx + 1;
+  for (let r = start; r < rows.length; r++) {
+    const row = rows[r];
+    let name = "", score = null;
+    if (nameCol !== -1) {
+      name = String(row[nameCol] || "").trim();
+      if (scoreCol !== -1 && row[scoreCol] !== "")
+        score = parseFloat(row[scoreCol]);
+    } else {
+      // 没表头：每行找第一个中文名和第一个数字
+      for (const c of row) {
+        const t = String(c).trim();
+        if (!name && /^[\u4e00-\u9fa5]{2,4}$/.test(t)) name = t;
+        else if (score === null && /^\d+(\.\d+)?$/.test(t)) score = parseFloat(t);
+      }
+    }
+    if (!/^[\u4e00-\u9fa5]{2,4}$/.test(name)) continue;
+    out.push(score === null || isNaN(score) ? name : name + " " + score);
+  }
+  return [...new Set(out)];
+}
+async function preprocessImage(file) {
+  // 放大 + 灰度 + 拉对比度，屏幕照片和截图都更好认
+  const bmp = await createImageBitmap(file);
+  const scale = Math.max(1, Math.min(2.5, 2400 / bmp.width));
+  const cv = document.createElement("canvas");
+  cv.width = Math.round(bmp.width * scale);
+  cv.height = Math.round(bmp.height * scale);
+  const ctx = cv.getContext("2d");
+  ctx.drawImage(bmp, 0, 0, cv.width, cv.height);
+  const img = ctx.getImageData(0, 0, cv.width, cv.height);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    let g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    g = Math.max(0, Math.min(255, (g - 128) * 1.15 + 128));
+    d[i] = d[i + 1] = d[i + 2] = g;
+  }
+  ctx.putImageData(img, 0, 0);
+  return cv;
+}
+$("ocrBtn").addEventListener("click", () => {
+  const f = $("ocrFile");
+  f.value = "";
+  f.click();
+});
+$("ocrFile").addEventListener("change", async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const btn = $("ocrBtn");
+  const rStatus = (msg, err) => {
+    const el = $("rosterStatus");
+    el.textContent = msg;
+    el.classList.toggle("err", !!err);
+  };
+  btn.disabled = true;
+  const btnText = btn.textContent;
+  try {
+    if (/\.(xlsx|xls|csv)$/i.test(file.name)) {
+      rStatus("正在读取成绩单文件…");
+      const lines = await parseSpreadsheet(file);
+      if (!lines.length) {
+        rStatus("文件里没找到「姓名」列。确认第一行有表头，或换截图识别。", true);
+        return;
+      }
+      $("roster").value = lines.join("\n");
+      refreshCount();
+      rStatus("导入成功：" + lines.length + " 人，姓名和总分都填好了。");
+      return;
+    }
+    rStatus("正在准备识别引擎（第一次要下载中文识别包，约十几 MB，之后就快了）…");
+    if (!window.Tesseract)
+      await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js");
+    if (!ocrWorker)
+      ocrWorker = await Tesseract.createWorker("chi_sim+eng", 1, {
+        logger: m => {
+          if (m.status === "recognizing text") {
+            const pct = Math.round(m.progress * 100);
+            btn.textContent = "识别中… " + pct + "%";
+            rStatus("正在识别照片里的名单… " + pct + "%");
+          }
+        }
+      });
+    rStatus("正在识别照片里的名单…");
+    await ocrWorker.setParameters({ tessedit_pageseg_mode: "6" });
+    const prepared = await preprocessImage(file).catch(() => file);
+    const { data } = await ocrWorker.recognize(prepared);
+    const lines = parseOcrText(data.text);
+    if (!lines.length) {
+      rStatus("没识别出姓名。有 Excel 文件或截图的话优先用那个，比拍照准得多。", true);
+      return;
+    }
+    $("roster").value = lines.join("\n");
+    refreshCount();
+    rStatus("识别出 " + lines.length + " 人，已填进名单。识别难免有错字，扫一眼改掉错的再排表。");
+    $("roster").scrollIntoView({ behavior: "smooth", block: "center" });
+  } catch (err) {
+    rStatus("识别没成功，可能是网络没下到识别包。检查网络后再试，或先手动粘贴名单。", true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = btnText;
+  }
+});
+
 
 function setStatus(msg, err) {
   const s = $("status"); s.textContent = msg || "";
