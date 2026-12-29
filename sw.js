@@ -1,7 +1,7 @@
 const CACHE = "classkit-v1";
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c =>
-    c.addAll([".", "index.html", "icon.svg", "manifest.webmanifest"])));
+    c.addAll([".", "index.html", "icon.svg", "icon-192.png", "icon-512.png", "manifest.webmanifest"])));
   self.skipWaiting();
 });
 self.addEventListener("activate", e => {
