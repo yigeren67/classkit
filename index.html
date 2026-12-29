@@ -132,6 +132,19 @@
   .group:nth-child(4n+4){border-top-color:#c94f7c}
   .group h3{margin:0 0 8px;font-size:15px;color:var(--board)}
   .group p{margin:0;font-size:15.5px;line-height:1.95}
+  .duty-week{margin-top:16px}
+  .duty-week h3{margin:0 0 10px;font-size:17px;color:var(--board)}
+  .duty-days{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+  .duty-day{background:#fff;border:1px solid var(--line);border-radius:14px;
+    padding:12px 14px;box-shadow:0 4px 14px rgba(28,43,37,.06)}
+  .duty-day h4{margin:0 0 8px;font-size:15px}
+  .duty-day ul{list-style:none;margin:0;padding:0}
+  .duty-day li{display:flex;justify-content:space-between;align-items:center;
+    padding:5px 0;border-bottom:1px dashed #eee3c8;font-size:15px}
+  .duty-day li:last-child{border-bottom:none}
+  .role-tag{background:var(--soft);border:1px solid var(--line);color:var(--board);
+    border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:700;flex:none}
+  .role-tag.leader{background:#fff1e6;border-color:#f5c9a8;color:var(--orange2)}
   .table-wrap{overflow-x:auto;margin-top:14px;border:1px solid var(--line);border-radius:14px}
   table{border-collapse:collapse;width:100%;background:#fff;font-size:15px;min-width:560px}
   th,td{border-bottom:1px solid var(--line);padding:10px;text-align:center}
@@ -349,11 +362,12 @@
       <div class="row toolbar no-print">
         <label>排 <input type="number" id="dutyWeeks" value="4" min="1" max="20"> 周</label>
         <label>每天 <input type="number" id="dutyPer" value="4" min="1" max="20"> 人</label>
+        <label>分工 <input type="text" id="dutyRoles" value="组长,扫地,拖地,擦黑板" style="width:190px"></label>
         <button class="primary" id="dutyBtn" type="button">生成值日表</button>
         <button id="dutyCopyBtn" type="button">复制结果</button>
         <button onclick="window.print()" type="button">打印 / 存 PDF</button>
       </div>
-      <p class="hint no-print" style="margin-top:10px">按名单顺序轮排，每个人轮到的次数尽量平均。</p>
+      <p class="hint no-print" style="margin-top:10px">按名单顺序轮排，每人次数尽量平均；组长每天随机一个，其余分工轮着来，不会总让同一个人拖地。分工可以改，比如加上倒垃圾、擦窗台。</p>
       <div id="dutyOut"><div class="empty">点「生成值日表」，排班会出现在这里</div></div>
     </div>
 
@@ -1010,23 +1024,38 @@ $("dutyBtn").addEventListener("click", () => {
   const names = needNames(1); if (!names) return;
   const weeks = Math.max(1, parseInt($("dutyWeeks").value) || 4);
   const per = Math.max(1, parseInt($("dutyPer").value) || 4);
-  const days = ["周一","周二","周三","周四","周五"];
-  let idx = 0;
-  const rowsHtml = [], textRows = [];
-  for (let w = 1; w <= weeks; w++) {
-    const cells = days.map(() => {
+  let roles = $("dutyRoles").value.split(/[,，、\s]+/).map(x => x.trim()).filter(Boolean);
+  if (!roles.length) roles = ["值日"];
+  const days = ["周一", "周二", "周三", "周四", "周五"];
+  let idx = 0, jobIdx = 0, html = "", text = "";
+  for (let w = 0; w < weeks; w++) {
+    html += `<div class="duty-week"><h3>第 ${w + 1} 周</h3><div class="duty-days">`;
+    text += `第${w + 1}周\n`;
+    for (let d = 0; d < 5; d++) {
       const crew = [];
-      for (let k = 0; k < per; k++) crew.push(names[idx++ % names.length]);
-      return crew;
-    });
-    rowsHtml.push(`<tr><th>第 ${w} 周</th>` +
-      cells.map(c => `<td>${c.map(esc).join("、")}</td>`).join("") + "</tr>");
-    textRows.push(`第${w}周：` + cells.map((c, i) => `${days[i]} ${c.join("、")}`).join("；"));
+      for (let k = 0; k < per; k++) {
+        crew.push({ name: names[idx % names.length], role: "" });
+        idx++;
+      }
+      // 组长每天随机一个；其余分工轮着分
+      const jobs = roles.filter(r => r !== "组长");
+      const leaderAt = roles.includes("组长")
+        ? Math.floor(Math.random() * crew.length) : -1;
+      crew.forEach((c, k) => {
+        const job = jobs.length ? jobs[(jobIdx++) % jobs.length] : "值日";
+        c.role = k === leaderAt ? "组长 · " + job : job;
+      });
+      html += `<div class="duty-day"><h4>${days[d]}</h4><ul>` +
+        crew.map(c => `<li><span>${esc(c.name)}</span>` +
+          `<span class="role-tag${c.role.startsWith("组长") ? " leader" : ""}">${esc(c.role)}</span></li>`).join("") +
+        "</ul></div>";
+      text += `${days[d]}：${crew.map(c => c.name + "(" + c.role + ")").join("、")}\n`;
+    }
+    html += "</div></div>";
   }
-  $("dutyOut").innerHTML = '<div class="table-wrap"><table><tr><th></th>' +
-    days.map(d => `<th>${d}</th>`).join("") + "</tr>" + rowsHtml.join("") + "</table></div>";
-  dutyText = textRows.join("\n");
-  setStatus("值日表排好了，按名单顺序轮排，每人次数尽量平均。");
+  $("dutyOut").innerHTML = html;
+  dutyText = text.trim();
+  setStatus("值日表排好了，分工也轮着安排。复制结果可以直接发班群。");
 });
 $("dutyCopyBtn").addEventListener("click", async () => {
   if (!dutyText) { setStatus("先点「生成值日表」。", true); return; }
