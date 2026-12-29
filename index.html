@@ -8,6 +8,11 @@
 <meta property="og:title" content="班务盒子 ClassKit — 名单粘进来，表格排出来">
 <meta property="og:description" content="班长学委的免费工具箱：随机分组、排座位、值日表、签到表、批量奖状。名单不上传。">
 <meta property="og:type" content="website">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0d4a38">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="班务盒子">
 <style>
   :root{
     --ink:#1c2b25; --muted:#5a6f64; --bg:#f3efe3; --card:#fffdf6;
@@ -57,7 +62,101 @@
   .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px;position:relative;z-index:1}
   .chip{border:1px solid rgba(247,243,227,.35);border-radius:999px;padding:5px 13px;
     font-size:13.5px;background:rgba(255,255,255,.06)}
-  /* Hero 座位预览 */
+  
+
+/* 安装到桌面（PWA） */
+(function(){
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http"))
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  let deferred = null;
+  const btn = document.getElementById("installBtn");
+  window.addEventListener("beforeinstallprompt", e => {
+    e.preventDefault();
+    deferred = e;
+  });
+  window.addEventListener("appinstalled", () => {
+    if (btn) btn.textContent = "✅ 已装到桌面";
+  });
+  if (btn) btn.addEventListener("click", async e => {
+    e.preventDefault();
+    if (deferred) {
+      deferred.prompt();
+      const choice = await deferred.userChoice;
+      if (choice.outcome === "accepted") btn.textContent = "✅ 已装到桌面";
+      deferred = null;
+    } else {
+      alert("点浏览器右上角菜单（⋮ 或 ☰），选「添加到主屏幕」或「安装应用」，桌面上就会出现班务盒子图标。");
+    }
+  });
+})();
+
+/* 分享与二维码海报：链接容易丢，海报存相册扫码即达 */
+(function(){
+  const SITE = "https://yigeren67.github.io/classkit/";
+  const shareBtn = document.getElementById("shareBtn");
+  const qrBtn = document.getElementById("qrBtn");
+  if (shareBtn) shareBtn.addEventListener("click", async e => {
+    e.preventDefault();
+    const data = { title: "班务盒子 ClassKit",
+      text: "名单粘进来，表格排出来。分组、座位、值日、签到、奖状一键排好，免费不用注册。",
+      url: SITE };
+    if (navigator.share) { try { await navigator.share(data); } catch (_) {} }
+    else {
+      try { await navigator.clipboard.writeText(data.text + " " + SITE);
+        shareBtn.textContent = "✅ 已复制，发给同学吧"; }
+      catch (_) { prompt("复制这个链接发给同学：", SITE); }
+    }
+  });
+  if (qrBtn) qrBtn.addEventListener("click", async e => {
+    e.preventDefault();
+    qrBtn.textContent = "生成中…";
+    try {
+      if (!window.qrcode)
+        await loadScript("https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js");
+      const qr = qrcode(0, "M");
+      qr.addData(SITE);
+      qr.make();
+      const n = qr.getModuleCount();
+      const W = 900, H = 1240;
+      const cv = document.createElement("canvas");
+      cv.width = W; cv.height = H;
+      const ctx = cv.getContext("2d");
+      ctx.fillStyle = "#0d4a38"; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "#f7f3e3"; ctx.textAlign = "center";
+      ctx.font = "bold 92px sans-serif";
+      ctx.fillText("班务盒子", W / 2, 150);
+      ctx.fillStyle = "#ffb27d"; ctx.font = "bold 40px sans-serif";
+      ctx.fillText("C L A S S K I T", W / 2, 215);
+      ctx.fillStyle = "#f7f3e3"; ctx.font = "bold 46px sans-serif";
+      ctx.fillText("名单粘进来，表格排出来", W / 2, 300);
+      ctx.font = "32px sans-serif"; ctx.fillStyle = "rgba(247,243,227,.85)";
+      ctx.fillText("分组 · 座位 · 值日 · 签到 · 奖状", W / 2, 360);
+      const box = 560, x0 = (W - box) / 2, y0 = 420;
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.roundRect(x0 - 28, y0 - 28, box + 56, box + 56, 28); ctx.fill();
+      const cell = box / n;
+      ctx.fillStyle = "#1c2b25";
+      for (let r = 0; r < n; r++)
+        for (let c = 0; c < n; c++)
+          if (qr.isDark(r, c))
+            ctx.fillRect(x0 + c * cell, y0 + r * cell, Math.ceil(cell), Math.ceil(cell));
+      ctx.fillStyle = "#f7f3e3"; ctx.font = "bold 38px sans-serif";
+      ctx.fillText("扫码打开，免费使用", W / 2, y0 + box + 110);
+      ctx.font = "30px sans-serif"; ctx.fillStyle = "rgba(247,243,227,.75)";
+      ctx.fillText("yigeren67.github.io/classkit", W / 2, y0 + box + 165);
+      const a = document.createElement("a");
+      a.href = cv.toDataURL("image/png");
+      a.download = "班务盒子-二维码海报.png";
+      a.click();
+      qrBtn.textContent = "✅ 海报已下载，发班群吧";
+    } catch (_) {
+      qrBtn.textContent = "🖼️ 生成二维码海报";
+      alert("海报生成失败，检查网络后再试。");
+    }
+  });
+})();
+
+/* Hero 座位预览 */
   .preview{background:var(--card);border-radius:18px;padding:18px;color:var(--ink);
     box-shadow:0 18px 40px rgba(0,0,0,.28);transform:rotate(1.6deg);position:relative;z-index:1}
   .preview .podium{text-align:center;background:var(--board);color:#fff;border-radius:9px;
@@ -492,6 +591,11 @@
       <div class="cta" style="justify-content:center;margin-top:0">
         <a class="main" href="#tool">开始排表</a>
         <a class="ghost" style="border-color:var(--line);color:var(--ink)" href="https://github.com/yigeren67/classkit" target="_blank" rel="noopener">⭐ 去 GitHub 点个 Star</a>
+      </div>
+      <div class="cta" style="justify-content:center;margin-top:12px">
+        <a class="main" href="#" id="installBtn">⬇️ 安装到桌面</a>
+        <a class="ghost" style="border-color:var(--line);color:var(--ink)" href="#" id="shareBtn">📤 分享给同学</a>
+        <a class="ghost" style="border-color:var(--line);color:var(--ink)" href="#" id="qrBtn">🖼️ 生成二维码海报</a>
       </div>
     </div>
   </section>
@@ -1098,6 +1202,100 @@ $("certBtn").addEventListener("click", () => {
 
 refreshCount();
 
+
+
+
+/* 安装到桌面（PWA） */
+(function(){
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http"))
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  let deferred = null;
+  const btn = document.getElementById("installBtn");
+  window.addEventListener("beforeinstallprompt", e => {
+    e.preventDefault();
+    deferred = e;
+  });
+  window.addEventListener("appinstalled", () => {
+    if (btn) btn.textContent = "✅ 已装到桌面";
+  });
+  if (btn) btn.addEventListener("click", async e => {
+    e.preventDefault();
+    if (deferred) {
+      deferred.prompt();
+      const choice = await deferred.userChoice;
+      if (choice.outcome === "accepted") btn.textContent = "✅ 已装到桌面";
+      deferred = null;
+    } else {
+      alert("点浏览器右上角菜单（⋮ 或 ☰），选「添加到主屏幕」或「安装应用」，桌面上就会出现班务盒子图标。");
+    }
+  });
+})();
+
+/* 分享与二维码海报：链接容易丢，海报存相册扫码即达 */
+(function(){
+  const SITE = "https://yigeren67.github.io/classkit/";
+  const shareBtn = document.getElementById("shareBtn");
+  const qrBtn = document.getElementById("qrBtn");
+  if (shareBtn) shareBtn.addEventListener("click", async e => {
+    e.preventDefault();
+    const data = { title: "班务盒子 ClassKit",
+      text: "名单粘进来，表格排出来。分组、座位、值日、签到、奖状一键排好，免费不用注册。",
+      url: SITE };
+    if (navigator.share) { try { await navigator.share(data); } catch (_) {} }
+    else {
+      try { await navigator.clipboard.writeText(data.text + " " + SITE);
+        shareBtn.textContent = "✅ 已复制，发给同学吧"; }
+      catch (_) { prompt("复制这个链接发给同学：", SITE); }
+    }
+  });
+  if (qrBtn) qrBtn.addEventListener("click", async e => {
+    e.preventDefault();
+    qrBtn.textContent = "生成中…";
+    try {
+      if (!window.qrcode)
+        await loadScript("https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js");
+      const qr = qrcode(0, "M");
+      qr.addData(SITE);
+      qr.make();
+      const n = qr.getModuleCount();
+      const W = 900, H = 1240;
+      const cv = document.createElement("canvas");
+      cv.width = W; cv.height = H;
+      const ctx = cv.getContext("2d");
+      ctx.fillStyle = "#0d4a38"; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "#f7f3e3"; ctx.textAlign = "center";
+      ctx.font = "bold 92px sans-serif";
+      ctx.fillText("班务盒子", W / 2, 150);
+      ctx.fillStyle = "#ffb27d"; ctx.font = "bold 40px sans-serif";
+      ctx.fillText("C L A S S K I T", W / 2, 215);
+      ctx.fillStyle = "#f7f3e3"; ctx.font = "bold 46px sans-serif";
+      ctx.fillText("名单粘进来，表格排出来", W / 2, 300);
+      ctx.font = "32px sans-serif"; ctx.fillStyle = "rgba(247,243,227,.85)";
+      ctx.fillText("分组 · 座位 · 值日 · 签到 · 奖状", W / 2, 360);
+      const box = 560, x0 = (W - box) / 2, y0 = 420;
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.roundRect(x0 - 28, y0 - 28, box + 56, box + 56, 28); ctx.fill();
+      const cell = box / n;
+      ctx.fillStyle = "#1c2b25";
+      for (let r = 0; r < n; r++)
+        for (let c = 0; c < n; c++)
+          if (qr.isDark(r, c))
+            ctx.fillRect(x0 + c * cell, y0 + r * cell, Math.ceil(cell), Math.ceil(cell));
+      ctx.fillStyle = "#f7f3e3"; ctx.font = "bold 38px sans-serif";
+      ctx.fillText("扫码打开，免费使用", W / 2, y0 + box + 110);
+      ctx.font = "30px sans-serif"; ctx.fillStyle = "rgba(247,243,227,.75)";
+      ctx.fillText("yigeren67.github.io/classkit", W / 2, y0 + box + 165);
+      const a = document.createElement("a");
+      a.href = cv.toDataURL("image/png");
+      a.download = "班务盒子-二维码海报.png";
+      a.click();
+      qrBtn.textContent = "✅ 海报已下载，发班群吧";
+    } catch (_) {
+      qrBtn.textContent = "🖼️ 生成二维码海报";
+      alert("海报生成失败，检查网络后再试。");
+    }
+  });
+})();
 
 /* Hero 座位预览 */
 (function(){

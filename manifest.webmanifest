@@ -1,0 +1,17 @@
+{
+  "name": "班务盒子 ClassKit",
+  "short_name": "班务盒子",
+  "description": "名单粘进来，表格排出来。分组、座位、值日、签到、奖状一键排好。",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#f3efe3",
+  "theme_color": "#0d4a38",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
