@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.yigeren67.classkit",
+        "sha256_cert_fingerprints": ["C1:3E:47:8D:03:F6:50:C8:0C:30:C0:81:A1:5D:70:E8:D8:33:FD:25:CB:9E:19:CB:1D:EC:8A:37:B2:9D:B7:35"]
+      }
+    }]
