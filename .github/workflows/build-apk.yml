@@ -43,6 +43,11 @@ jobs:
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
             echo "KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
           fi
+      - name: Cache debug keystore for stable signing
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: classkit-debug-keystore-v1
       - name: Build release APK
         working-directory: app/android
         env:
