@@ -1,4 +1,4 @@
-const CACHE = "classkit-v2.0.1";
+const CACHE = "classkit-v2.0.2";
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c =>
     c.addAll([".", "index.html", "icon.svg", "icon-192.png", "icon-512.png", "manifest.webmanifest"])));
