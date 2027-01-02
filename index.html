@@ -536,6 +536,18 @@
   body[data-role="teacher"] #tabs button:not([data-tab="archive"]):not([data-tab="lesson"]),
   body[data-role="teacher"] .feat:not([data-feat="archive"]):not([data-feat="lesson"]),
   body[data-role="teacher"] .preview{display:none}
+  .update-bar{position:fixed;left:12px;right:12px;bottom:12px;z-index:55;
+    background:var(--board);color:var(--chalk);border-radius:16px;padding:14px 16px;
+    display:flex;align-items:center;gap:12px;box-shadow:0 16px 40px rgba(0,0,0,.35);
+    max-width:560px;margin:0 auto}
+  .update-bar[hidden]{display:none}
+  .update-bar .txt{flex:1;font-size:15px}
+  .update-bar button{border:0;border-radius:999px;padding:9px 18px;font-weight:700;cursor:pointer}
+  .update-bar .go{background:var(--orange,#e86a2c);color:#fff}
+  .update-bar .later{background:transparent;color:var(--chalk);opacity:.8}
+  footer details{margin-top:8px}
+  footer summary{cursor:pointer}
+  footer .changelog{text-align:left;max-width:520px;margin:10px auto 0;line-height:1.9}
   body[data-role="teacher"] #rosterCard,
   body[data-role="teacher"] #toolStep{display:none}
 </style>
@@ -565,6 +577,12 @@
   </div>
 </div>
 
+<div class="update-bar" id="updateBar" hidden>
+  <span class="txt" id="updateTxt">有新版本</span>
+  <button type="button" class="go" id="updateGo">立即更新</button>
+  <button type="button" class="later" id="updateLater">稍后</button>
+</div>
+
 <div class="wrap" id="top">
   <header class="hero">
     <div>
@@ -574,6 +592,7 @@
       <div class="cta">
         <a class="main" href="#tool" id="heroCta">开始排表</a>
         <a class="ghost" href="#tool" id="heroSample">载入示例看看</a>
+        <a class="ghost" href="https://github.com/yigeren67/classkit/releases/download/v1.0/classkit.apk">📱 下载安卓版</a>
       </div>
       <div class="chips">
         <span class="chip">免费 · 无广告</span>
@@ -1009,14 +1028,47 @@
   </section>
 
   <footer>
-    班务盒子 ClassKit · 名单不上传，全部在浏览器本地处理<br>
+    班务盒子 ClassKit <span id="appVersion">v2.0.0</span> · 名单不上传，全部在浏览器本地处理<br>
     免费开源 · 觉得好用，分享给班长和学委
+    <details>
+      <summary>更新日志</summary>
+      <div class="changelog">
+        <b>v2.0.0</b>（2027-01-02）身份选择（班主任/普通老师）、学生档案多班级、分享链接同步档案、课时记录与调课账本<br>
+        <b>v1.0.0</b>（2026-12-29）首发：随机分组、排座位、值日表、签到表、批量奖状、班级日志，安卓版上线
+      </div>
+    </details>
   </footer>
 </div>
 
 <script>
 
 "use strict";
+const APP_VERSION = "2.0.0";
+/* 新版提示：对比同目录 version.json，有新版弹条，点一下带版本号刷新 */
+(function(){
+  if (!location.protocol.startsWith("http")) return;
+  fetch("version.json?t=" + Date.now(), { cache: "no-store" })
+    .then(r => r.ok ? r.json() : null)
+    .then(info => {
+      if (!info || !info.version) return;
+      const cmp = (a, b) => {
+        const pa = a.split(".").map(Number), pb = b.split(".").map(Number);
+        for (let i = 0; i < 3; i++)
+          if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0);
+        return 0;
+      };
+      if (cmp(info.version, APP_VERSION) <= 0) return;
+      document.getElementById("updateTxt").textContent =
+        "有新版本 v" + info.version + (info.notes ? "：" + info.notes : "");
+      document.getElementById("updateBar").hidden = false;
+      document.getElementById("updateGo").addEventListener("click", () => {
+        location.replace(location.pathname + "?v=" + info.version + location.hash);
+      });
+      document.getElementById("updateLater").addEventListener("click", () => {
+        document.getElementById("updateBar").hidden = true;
+      });
+    }).catch(() => {});
+})();
 const $ = id => document.getElementById(id);
 const SAMPLE = [
 "张子涵 96",

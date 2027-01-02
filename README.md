@@ -46,3 +46,7 @@
 ## License
 
 MIT
+
+## 发版清单（维护者）
+
+每次发新版同步改三处版本号：`index.html` 里的 `APP_VERSION` 与页脚、`version.json` 的 `version`（和 `notes` 一句话更新说明）、`sw.js` 的 `CACHE` 名。用户打开旧版时会自动对比 `version.json` 并弹出新版提示。
