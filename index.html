@@ -731,10 +731,10 @@
 
         <h3 class="ls-h">今天上课了？点一下记一节</h3>
         <div class="ls-quick" id="lessonQuick">
-          <button type="button" data-add="normal"><span class="plus">＋</span> 正常课<small style="display:block;font-size:12.5px;color:var(--muted);font-weight:400">自己的课</small></button>
+          <button type="button" data-add="normal"><span class="plus">＋</span> 正课<small style="display:block;font-size:12.5px;color:var(--muted);font-weight:400">自己的课</small></button>
+          <button type="button" data-add="study"><span class="plus">＋</span> 自习<small style="display:block;font-size:12.5px;color:var(--muted);font-weight:400">看自习</small></button>
           <button type="button" data-add="sub"><span class="plus">＋</span> 代课<small style="display:block;font-size:12.5px;color:var(--muted);font-weight:400">帮别人上</small></button>
           <button type="button" data-add="evening"><span class="plus">＋</span> 晚自习</button>
-          <button type="button" data-add="after"><span class="plus">＋</span> 课后服务</button>
         </div>
         <div class="row" style="margin-top:10px">
           <button id="lessonUndo" type="button" hidden>撤销刚才那一节</button>
@@ -882,9 +882,9 @@
     <div class="feat flip">
       <div class="feat-txt">
         <h3>⏰ 课时记录</h3>
-        <p>校内老师的课时账本。固定周课表设一次，每天自动记；代课、请假、调休点那天改一下。正常课、代课、晚自习、课后服务各多少节、多少钱，月底自动汇总；老师之间互相调课有账本，谁欠谁几节一目了然，还课自动抵消。</p>
+        <p>校内老师的课时账本。固定周课表设一次，每天自动记；代课、请假、调休点那天改一下。正课、自习、代课、晚自习各多少节、多少钱，月底自动汇总；老师之间互相调课有账本，谁欠谁几节一目了然，还课自动抵消。</p>
       </div>
-      <div class="mock"><b>本月已上 64 节 · ¥1,520</b><br>正常课 48 节 · 代课 3 节<br>晚自习 8 节 · 课后服务 5 节<br>调课账：张老师欠我 2 节</div>
+      <div class="mock"><b>本月已上 64 节 · ¥1,520</b><br>正课 48 节 · 自习 6 节 · 代课 3 节<br>晚自习 8 节<br>调课账：张老师欠我 2 节</div>
     </div>
   </section>
 
@@ -2074,12 +2074,12 @@ renderArchive();
 /* ---- 课时记录：点一下记一节 + 调课账本 + 月汇总（简化版） ---- */
 (function(){
   const TYPES = [
-    {key:"normal",  name:"正常课"},
+    {key:"normal",  name:"正课"},
+    {key:"study",   name:"自习"},
     {key:"sub",     name:"代课"},
-    {key:"evening", name:"晚自习"},
-    {key:"after",   name:"课后服务"}
+    {key:"evening", name:"晚自习"}
   ];
-  const WEEKLY_KEYS = ["normal","evening","after"];
+  const WEEKLY_KEYS = ["normal","study","evening"];
   const WD = ["周日","周一","周二","周三","周四","周五","周六"];
   const LS_KEY = "classkit-lessons-v1";
   const clampCount = v => Math.max(0, Math.min(20, parseInt(v) || 0));
@@ -2093,20 +2093,24 @@ renderArchive();
 
   function blankData(){
     const weekly = {};
-    for (let i = 0; i < 7; i++) weekly[i] = {normal:0, evening:0, after:0};
-    return {rates:{normal:0, sub:0, evening:0, after:0}, weekly, overrides:{}, swaps:[]};
+    for (let i = 0; i < 7; i++) weekly[i] = {normal:0, study:0, evening:0};
+    return {rates:{normal:0, study:0, sub:0, evening:0}, weekly, overrides:{}, swaps:[]};
   }
   function sanitize(raw){
     const d = blankData();
     if (!raw || typeof raw !== "object") return d;
     TYPES.forEach(t => { if (raw.rates) d.rates[t.key] = clampRate(raw.rates[t.key]); });
+    if (!d.rates.evening && raw.rates && raw.rates.after) d.rates.evening = clampRate(raw.rates.after);
     for (let i = 0; i < 7; i++)
       WEEKLY_KEYS.forEach(k => { if (raw.weekly && raw.weekly[i]) d.weekly[i][k] = clampCount(raw.weekly[i][k]); });
+    for (let i = 0; i < 7; i++)
+      if (raw.weekly && raw.weekly[i]) d.weekly[i].evening = clampCount(d.weekly[i].evening + clampCount(raw.weekly[i].after));
     if (raw.overrides && typeof raw.overrides === "object")
       Object.entries(raw.overrides).forEach(([date, o]) => {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !o) return;
         const item = {note: String(o.note || "").slice(0, 60)};
         TYPES.forEach(t => item[t.key] = clampCount(o[t.key]));
+        item.evening = clampCount(item.evening + clampCount(o.after));
         d.overrides[date] = item;
       });
     if (Array.isArray(raw.swaps))
@@ -2129,7 +2133,7 @@ renderArchive();
   const now = new Date();
   let viewY = now.getFullYear(), viewM = now.getMonth();
   let swapDir = "help", swapCount = 1, undoState = null;
-  let editCounts = {normal:0, sub:0, evening:0, after:0};
+  let editCounts = {normal:0, study:0, sub:0, evening:0};
   const status = (msg, err) => {
     const el = $("lessonStatus");
     el.textContent = msg || "";
@@ -2138,17 +2142,17 @@ renderArchive();
 
   function dayCounts(date){
     const o = data.overrides[keyOf(date)];
-    if (o) return {normal:o.normal, sub:o.sub, evening:o.evening, after:o.after,
+    if (o) return {normal:o.normal, study:o.study||0, sub:o.sub, evening:o.evening,
                    note:o.note || "", manual:true};
     const w = data.weekly[date.getDay()];
-    return {normal:w.normal, sub:0, evening:w.evening, after:w.after, note:"", manual:false};
+    return {normal:w.normal, study:w.study||0, sub:0, evening:w.evening, note:"", manual:false};
   }
   const dayTotal = c => TYPES.reduce((n, t) => n + c[t.key], 0);
   const dayMoney = c => TYPES.reduce((n, t) => n + c[t.key] * data.rates[t.key], 0);
 
   function monthStats(y, m){
-    const done = {normal:0, sub:0, evening:0, after:0};
-    const full = {normal:0, sub:0, evening:0, after:0};
+    const done = {normal:0, study:0, sub:0, evening:0};
+    const full = {normal:0, study:0, sub:0, evening:0};
     const days = new Date(y, m + 1, 0).getDate();
     const todayKey = keyOf(new Date());
     for (let d = 1; d <= days; d++){
@@ -2248,7 +2252,7 @@ renderArchive();
     const k = btn.dataset.add, today = new Date(), tk = keyOf(today);
     undoState = {date: tk, prev: data.overrides[tk] ? {...data.overrides[tk]} : null};
     const c = dayCounts(today);
-    const o = {normal:c.normal, sub:c.sub, evening:c.evening, after:c.after, note:c.note || ""};
+    const o = {normal:c.normal, study:c.study||0, sub:c.sub, evening:c.evening, note:c.note || ""};
     o[k] = clampCount(o[k] + 1);
     data.overrides[tk] = o; save(); renderAll();
     $("lessonUndo").hidden = false;
@@ -2284,7 +2288,7 @@ renderArchive();
   }
   function loadEditor(dateKey){
     const c = dayCounts(parseKey(dateKey));
-    editCounts = {normal:c.normal, sub:c.sub, evening:c.evening, after:c.after};
+    editCounts = {normal:c.normal, study:c.study||0, sub:c.sub, evening:c.evening};
     $("lessonEditDate").value = dateKey;
     $("lessonNote").value = c.note || "";
     renderEditor();
@@ -2320,7 +2324,7 @@ renderArchive();
   });
   $("lessonZeroDay").addEventListener("click", () => {
     const dk = $("lessonEditDate").value; if (!dk) return;
-    editCounts = {normal:0, sub:0, evening:0, after:0};
+    editCounts = {normal:0, study:0, sub:0, evening:0};
     data.overrides[dk] = {...editCounts, note: $("lessonNote").value.trim() || "没上课"};
     save(); renderEditor(); renderAll();
     status(dk + " 已清零，这天不计课时。");
@@ -2347,7 +2351,7 @@ renderArchive();
   });
   function applySwapToDay(w, sign){
     const c = dayCounts(parseKey(w.date));
-    const o = {normal:c.normal, sub:c.sub, evening:c.evening, after:c.after, note:c.note || ""};
+    const o = {normal:c.normal, study:c.study||0, sub:c.sub, evening:c.evening, note:c.note || ""};
     if (w.dir === "help") o.sub = clampCount(o.sub + sign * w.count);
     else o.normal = clampCount(o.normal - sign * w.count);
     if (sign > 0 && !o.note)
@@ -2391,11 +2395,11 @@ renderArchive();
   });
   function loadSample(){
     if (configured() && !confirm("载入示例会覆盖现在的课表和单价（已记的日子和调课保留），继续吗？")) return;
-    data.weekly = {0:{normal:0,evening:0,after:0}, 1:{normal:2,evening:0,after:1},
-      2:{normal:2,evening:1,after:0}, 3:{normal:3,evening:0,after:0},
-      4:{normal:2,evening:0,after:1}, 5:{normal:2,evening:1,after:0},
-      6:{normal:0,evening:0,after:0}};
-    data.rates = {normal:20, sub:25, evening:30, after:40};
+    data.weekly = {0:{normal:0,study:0,evening:0}, 1:{normal:2,study:1,evening:1},
+      2:{normal:2,study:0,evening:1}, 3:{normal:3,study:1,evening:0},
+      4:{normal:2,study:0,evening:1}, 5:{normal:2,study:1,evening:1},
+      6:{normal:0,study:0,evening:0}};
+    data.rates = {normal:20, study:10, sub:25, evening:30};
     save(); renderSettings(); renderAll();
     status("示例已载入：周一到周五自动记课，单价只是演示。改成你自己的在「设置」里改。");
   }
@@ -2428,14 +2432,14 @@ renderArchive();
   });
   $("lessonCsvBtn").addEventListener("click", () => {
     const days = new Date(viewY, viewM + 1, 0).getDate();
-    const rows = [["日期","星期","正常课","代课","晚自习","课后服务","合计节数","金额(元)","备注"]];
+    const rows = [["日期","星期","正课","自习","代课","晚自习","合计节数","金额(元)","备注"]];
     for (let d = 1; d <= days; d++){
       const date = new Date(viewY, viewM, d), c = dayCounts(date);
-      rows.push([keyOf(date), WD[date.getDay()], c.normal, c.sub, c.evening, c.after,
+      rows.push([keyOf(date), WD[date.getDay()], c.normal, c.study||0, c.sub, c.evening,
         dayTotal(c), (Math.round(dayMoney(c) * 100) / 100), c.note || ""]);
     }
     const st = monthStats(viewY, viewM);
-    rows.push(["全月合计","",st.full.normal,st.full.sub,st.full.evening,st.full.after,
+    rows.push(["全月合计","",st.full.normal,st.full.study,st.full.sub,st.full.evening,
       st.fullTotal, Math.round(st.fullMoney * 100) / 100, ""]);
     const csv = "﻿" + rows.map(r => r.map(v =>
       `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\r\n");
