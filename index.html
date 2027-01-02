@@ -550,6 +550,8 @@
   footer .changelog{text-align:left;max-width:520px;margin:10px auto 0;line-height:1.9}
   body[data-role="teacher"] #rosterCard,
   body[data-role="teacher"] #toolStep{display:none}
+  .preview .cell{color:var(--ink)}
+  .preview .cap{color:#cfe3d8}
 </style>
 </head>
 <body>
@@ -1043,7 +1045,7 @@
 <script>
 
 "use strict";
-const APP_VERSION = "2.0.0";
+const APP_VERSION = "2.0.1";
 /* 新版提示：对比同目录 version.json，有新版弹条，点一下带版本号刷新 */
 (function(){
   const inApp = location.hostname === "localhost" ||
