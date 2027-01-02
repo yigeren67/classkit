@@ -750,6 +750,10 @@
           <button id="restoreBtn" type="button">📂 导入备份</button>
           <input type="file" id="restoreFile" accept=".json,application/json" hidden>
         </div>
+        <div class="row" style="margin-top:10px">
+          <input type="text" id="sharePaste" placeholder="粘贴班主任发的分享链接" style="flex:1;min-width:180px">
+          <button class="primary" id="sharePasteBtn" type="button">📥 导入链接</button>
+        </div>
         <div id="shareBox" hidden style="margin-top:10px">
           <textarea id="shareLink" readonly rows="3" style="width:100%"></textarea>
           <div class="row" style="margin-top:8px">
@@ -2305,14 +2309,11 @@ $("classPackBtn").addEventListener("click", () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 3000);
   aStatus("档案包已导出，发到教师群，科任老师在学生档案里点「导入备份」选这个文件即可。");
 });
-async function importShareFromHash() {
-  const m = location.hash.match(/#share=([A-Za-z0-9._-]+)/);
-  if (!m) return;
+async function importShareCode(code) {
   try {
-    const data = await decodeShare(m[1]);
+    const data = await decodeShare(code);
     if (!data || data.type !== "classkit-class" || !Array.isArray(data.exams))
       throw new Error("bad");
-    history.replaceState(null, "", location.pathname + location.search);
     const name = String(data.class || "我的班级");
     if (!confirm("收到「" + name + "」的学生档案（" + data.exams.length +
         " 次考试），导入到这台设备吗？同名考试会更新，你自己的学生记事保留。")) return;
@@ -2324,6 +2325,20 @@ async function importShareFromHash() {
     aStatus("这个分享链接读不出来，可能被截断了，让班主任重新发一次。", true);
   }
 }
+async function importShareFromHash() {
+  const m = location.hash.match(/#share=([A-Za-z0-9._-]+)/);
+  if (!m) return;
+  history.replaceState(null, "", location.pathname + location.search);
+  await importShareCode(m[1]);
+}
+$("sharePasteBtn").addEventListener("click", async () => {
+  const text = $("sharePaste").value.trim();
+  const m = text.match(/#share=([A-Za-z0-9._-]+)/) ||
+            text.match(/^([gp]\.[A-Za-z0-9_-]+)$/);
+  if (!m) { aStatus("没认出分享链接，把班主任发的整条链接粘贴进来。", true); return; }
+  await importShareCode(m[1]);
+  $("sharePaste").value = "";
+});
 renderClassSelect();
 renderArchive();
 importShareFromHash();
