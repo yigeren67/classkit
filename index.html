@@ -175,6 +175,7 @@
 })();
 
 
+
 /* Hero 座位预览 */
   .preview{background:var(--card);border-radius:18px;padding:18px;color:var(--ink);
     box-shadow:0 18px 40px rgba(0,0,0,.28);transform:rotate(1.6deg);position:relative;z-index:1}
@@ -394,6 +395,77 @@
     .cert{page-break-after:always;box-shadow:none}
     th{background:#eee;color:#000}
   }
+
+  /* 课时记录 */
+  .lesson-settings{margin-top:12px;background:#fff;border:1px solid var(--line);
+    border-radius:14px;padding:6px 14px 14px}
+  .lesson-settings summary{font-size:15.5px;padding:8px 0}
+  .lesson-rates{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:8px 0 14px}
+  .lesson-rates label{font-size:13.5px;color:var(--muted);display:block}
+  .lesson-rates input{width:100%;margin-top:4px}
+  .lesson-week{display:grid;grid-template-columns:44px repeat(3,1fr);gap:7px;align-items:center}
+  .lesson-week .wh{font-size:13px;color:var(--muted);text-align:center;font-weight:700}
+  .lesson-week .wd{font-size:14.5px;font-weight:700;color:var(--board)}
+  .lesson-week input{width:100%;text-align:center;padding:8px 4px}
+  .lesson-month{display:flex;align-items:center;gap:10px;margin-top:16px}
+  .lesson-month b{font-size:19px;color:var(--board);min-width:118px;text-align:center}
+  .lesson-month button{padding:8px 14px}
+  .lesson-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+  .lesson-card{background:#fff;border:1px solid var(--line);border-top:5px solid var(--board);
+    border-radius:14px;padding:11px 13px;box-shadow:0 4px 14px rgba(28,43,37,.06)}
+  .lesson-card:nth-child(2){border-top-color:var(--orange)}
+  .lesson-card:nth-child(3){border-top-color:#2e7fb8}
+  .lesson-card:nth-child(4){border-top-color:#c94f7c}
+  .lesson-card .lt{font-size:13.5px;color:var(--muted);font-weight:700}
+  .lesson-card .ln{font-size:24px;font-weight:800;color:var(--ink);line-height:1.3}
+  .lesson-card .ln small{font-size:13px;color:var(--muted);font-weight:600}
+  .lesson-card .lm{font-size:14.5px;color:var(--orange2);font-weight:800}
+  .lesson-total{margin-top:10px;background:var(--board);color:var(--chalk);border-radius:14px;
+    padding:13px 16px;font-size:16px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
+  .lesson-total b{font-size:22px;color:#ffb27d}
+  .lesson-total .full{font-size:13.5px;color:rgba(247,243,227,.8)}
+  .lesson-cal-head,.lesson-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px}
+  .lesson-cal-head{margin-top:14px}
+  .lesson-cal-head span{text-align:center;font-size:13px;color:var(--muted);font-weight:700}
+  .lesson-cal{margin-top:6px}
+  .lesson-day{border:1.5px solid var(--line);background:#fff;border-radius:12px;min-height:64px;
+    padding:6px 4px;text-align:center;cursor:pointer;font-family:inherit;color:var(--ink)}
+  .lesson-day .dn{font-size:15px;font-weight:700;line-height:1.25}
+  .lesson-day .dc{font-size:12px;color:var(--board);font-weight:700;line-height:1.35}
+  .lesson-day .dc.zero{color:#b9b2a0;font-weight:400}
+  .lesson-day.weekend{background:#faf7ee}
+  .lesson-day.today{border-color:var(--orange);box-shadow:0 0 0 2px rgba(242,118,46,.3)}
+  .lesson-day.sel{background:var(--board);color:#fff;border-color:var(--board)}
+  .lesson-day.sel .dc{color:#ffb27d}
+  .lesson-day .dot{display:block;width:6px;height:6px;border-radius:50%;
+    background:var(--orange);margin:2px auto 0}
+  .lesson-day.blank{border:none;background:transparent;cursor:default;box-shadow:none}
+  .lesson-editor{margin-top:14px;background:#fff;border:1.5px solid var(--orange);
+    border-radius:16px;padding:15px 16px;box-shadow:0 8px 22px rgba(242,118,46,.16)}
+  .lesson-editor h3{margin:0 0 10px;font-size:17px;color:var(--board)}
+  .lesson-edit-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .lesson-edit-grid label{font-size:13.5px;color:var(--muted);display:block}
+  .lesson-edit-grid input{width:100%;margin-top:4px;text-align:center}
+  .swap-box{margin-top:16px;background:#fff;border:1px solid var(--line);
+    border-radius:16px;padding:15px 16px}
+  .swap-box h3{margin:0 0 6px;font-size:17px;color:var(--board)}
+  .swap-bal{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+  .swap-chip{background:#fff1e6;border:1px solid #f5c9a8;color:#b34a12;border-radius:999px;
+    padding:6px 13px;font-size:14px;font-weight:700}
+  .swap-chip.owe{background:#fde8e0;border-color:#f0b79c;color:#9c3418}
+  .swap-chip.done{background:var(--soft);border-color:var(--line);color:var(--muted);font-weight:400}
+  .swap-item{display:flex;gap:10px;align-items:baseline;padding:8px 2px;
+    border-bottom:1px dashed #eee3c8;font-size:14.5px}
+  .swap-item:last-child{border-bottom:none}
+  .swap-item .sd{color:var(--muted);flex:none;font-weight:700}
+  .swap-item button{margin-left:auto;border:none;background:none;color:#c0392b;
+    cursor:pointer;font-size:14px;flex:none;padding:4px}
+  @media (max-width:760px){
+    .lesson-sum{grid-template-columns:repeat(2,1fr)}
+    .lesson-rates{grid-template-columns:repeat(2,1fr)}
+    .lesson-day{min-height:56px;padding:5px 2px}
+    .lesson-day .dc{font-size:11px}
+  }
 </style>
 </head>
 <body>
@@ -402,7 +474,7 @@
     <a class="logo" href="#top">班务盒子<span>ClassKit</span></a>
     <div class="nav-links">
       <a href="#tool">打开工具</a>
-      <a href="#features">七个工具</a>
+      <a href="#features">八个工具</a>
       <a href="#how">怎么用</a>
       <a href="#faq">常见问题</a>
       <a class="star-btn" href="https://github.com/yigeren67/classkit" target="_blank" rel="noopener">⭐ GitHub</a>
@@ -415,7 +487,7 @@
     <div>
       <h1>班务盒子<span class="en">CLASSKIT</span></h1>
       <p class="slogan">名单粘进来，表格排出来。</p>
-      <p class="sub">班长和学委的免费工具箱。一份名单，随机分组、座位表、值日表、签到表、批量奖状、班级日志、学生档案，点一下就排好。</p>
+      <p class="sub">班长和学委的免费工具箱。一份名单，随机分组、座位表、值日表、签到表、批量奖状、班级日志、学生档案、课时记录，点一下就排好。</p>
       <div class="cta">
         <a class="main" href="#tool">开始排表</a>
         <a class="ghost" href="#tool" id="heroSample">载入示例看看</a>
@@ -462,6 +534,7 @@
         <button type="button" data-tab="cert" aria-pressed="false"><span class="ic">🏆</span><span class="t">批量奖状</span><span class="d">一人一张</span></button>
         <button type="button" data-tab="log" aria-pressed="false"><span class="ic">📒</span><span class="t">班级日志</span><span class="d">请假实到大事</span></button>
         <button type="button" data-tab="archive" aria-pressed="false"><span class="ic">🗂️</span><span class="t">学生档案</span><span class="d">历次成绩对比</span></button>
+        <button type="button" data-tab="lesson" aria-pressed="false"><span class="ic">⏰</span><span class="t">课时记录</span><span class="d">节数金额汇总</span></button>
       </div>
     </div>
 
@@ -590,12 +663,87 @@
       <div id="archiveMain"></div>
     </div>
 
+
+    <div class="panel" id="panel-lesson">
+      <div class="toolbar no-print">
+        <p class="hint" style="margin:0">给校内老师记课时：固定周课表只设一次，之后每天自动记。代课、请假、调休点那一天改就行，月底节数和钱自动汇总。数据只存在这台设备的浏览器里，不上传。</p>
+        <details class="lesson-settings" id="lessonSettings" open>
+          <summary>⚙️ 固定周课表和单价（设一次就行）</summary>
+          <p class="hint" style="margin:6px 0 0">每类课每节多少钱，填了月底自动算金额；不填就只记节数。</p>
+          <div class="lesson-rates" id="lessonRates"></div>
+          <div class="lesson-week" id="lessonWeekly"></div>
+          <div class="row" style="margin-top:14px">
+            <button id="lessonSampleBtn" type="button">载入示例课表看看</button>
+            <button id="lessonClearBtn" type="button">清空课时数据</button>
+          </div>
+        </details>
+        <div class="lesson-month">
+          <button id="lessonPrev" type="button" aria-label="上个月">‹ 上月</button>
+          <b id="lessonMonthTitle"></b>
+          <button id="lessonNext" type="button" aria-label="下个月">下月 ›</button>
+          <button id="lessonToday" type="button">回到本月</button>
+        </div>
+        <div id="lessonSummary"></div>
+        <div class="lesson-cal-head"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+        <div class="lesson-cal" id="lessonCal"></div>
+        <p class="hint" style="margin:10px 0 0">点任意一天可以改那天的节数；带橙色小点的日子是手动改过的（代课、请假、调休）。</p>
+        <div class="lesson-editor" id="lessonEditor" hidden>
+          <h3 id="lessonEditTitle"></h3>
+          <div class="lesson-edit-grid" id="lessonEditGrid"></div>
+          <label style="display:block;margin-top:12px;font-size:14px;color:var(--muted)">备注
+            <input type="text" id="lessonNote" placeholder="如：帮李老师代课 / 请假 / 调休" style="width:100%;margin-top:5px">
+          </label>
+          <div class="row" style="margin-top:12px">
+            <label>调休按
+              <select id="lessonFollow">
+                <option value="1">周一</option><option value="2">周二</option>
+                <option value="3">周三</option><option value="4">周四</option>
+                <option value="5">周五</option><option value="6">周六</option>
+                <option value="0">周日</option>
+              </select> 的课表</label>
+            <button id="lessonFollowBtn" type="button">填入</button>
+          </div>
+          <div class="row" style="margin-top:14px">
+            <button class="primary" id="lessonSaveDay" type="button">保存这一天</button>
+            <button id="lessonZeroDay" type="button">请假/停课，清零</button>
+            <button id="lessonResetDay" type="button">恢复按课表</button>
+            <button id="lessonCloseEditor" type="button">关闭</button>
+          </div>
+        </div>
+        <div class="swap-box">
+          <h3>🔄 调课账本</h3>
+          <p class="hint" style="margin:0">老师之间互相调课记这里，谁欠谁几节自动算。记一笔会同步改当天节数：帮别人上记代课，别人帮我上减正常课，不用再去日历改第二遍。还课时反方向再记一笔，账自动抵消。</p>
+          <div class="row" style="margin-top:12px">
+            <label>日期 <input type="date" id="swapDate"></label>
+            <label>对方 <input type="text" id="swapTeacher" placeholder="如：张老师" style="width:110px"></label>
+            <select id="swapDir" aria-label="调课方向">
+              <option value="help">我帮他上</option>
+              <option value="helped">他帮我上</option>
+            </select>
+            <label><input type="number" id="swapCount" value="1" min="1" max="10" style="width:64px"> 节</label>
+            <label>备注 <input type="text" id="swapNote" placeholder="如：三班数学" style="width:130px"></label>
+            <button class="primary" id="swapAddBtn" type="button">记一笔</button>
+          </div>
+          <div class="swap-bal" id="swapBalances"></div>
+          <div id="swapList"></div>
+        </div>
+        <p class="status" id="lessonStatus"></p>
+        <div class="row" style="margin-top:6px">
+          <button id="lessonCopyBtn" type="button">复制本月汇总</button>
+          <button id="lessonCsvBtn" type="button">导出表格（Excel 能开）</button>
+          <button id="lessonBackupBtn" type="button">💾 导出备份</button>
+          <button id="lessonRestoreBtn" type="button">📂 导入备份</button>
+          <input type="file" id="lessonRestoreFile" accept=".json,application/json" hidden>
+        </div>
+      </div>
+    </div>
+
     <p class="status no-print" id="status" role="status"></p>
   </section>
   </section>
 
   <section class="block reveal" id="features">
-    <h2 class="title">一个盒子，七件工具</h2>
+    <h2 class="title">一个盒子，八件工具</h2>
     <p class="lead">都是班里每周真要排的表。以前在 Excel 里折腾半小时，现在粘贴名单点一下。</p>
 
     <div class="feat">
@@ -653,6 +801,14 @@
       </div>
       <div class="mock"><b>任希杰</b> 第一次月考 542 → 第二次 568 <span class="up">↑26</span><br>数学 98 → 112 <span class="up">↑14</span> · 英语 105 → 101 <span class="down">↓4</span><br>记事：3月2号作弊</div>
     </div>
+
+    <div class="feat flip">
+      <div class="feat-txt">
+        <h3>⏰ 课时记录</h3>
+        <p>校内老师的课时账本。固定周课表设一次，每天自动记；代课、请假、调休点那天改一下。正常课、代课、晚自习、课后服务各多少节、多少钱，月底自动汇总；老师之间互相调课有账本，谁欠谁几节一目了然，还课自动抵消。</p>
+      </div>
+      <div class="mock"><b>本月已上 64 节 · ¥1,520</b><br>正常课 48 节 · 代课 3 节<br>晚自习 8 节 · 课后服务 5 节<br>调课账：张老师欠我 2 节</div>
+    </div>
   </section>
 
   <section class="block reveal" id="how">
@@ -671,7 +827,7 @@
   <section class="block reveal">
     <div class="privacy">
       <h2>名单不出你的浏览器</h2>
-      <p>全班同学的姓名是隐私。班务盒子的所有计算都在你自己的设备上完成，名单和成绩不会上传到任何服务器；学生档案只存在你自己设备的浏览器里，还能导出备份。</p>
+      <p>全班同学的姓名是隐私。班务盒子的所有计算都在你自己的设备上完成，名单和成绩不会上传到任何服务器；学生档案和课时记录只存在你自己设备的浏览器里，还能导出备份。</p>
       <div class="points">
         <div class="point"><b>本地处理</b><span>分组、排座、生成表格，全在浏览器里算完。</span></div>
         <div class="point"><b>不用注册</b><span>没有账号，没有登录，打开链接就能用。</span></div>
@@ -695,6 +851,8 @@
       <p>对着打印的成绩单拍，姓名和分数基本能认全；手写的、反光的、歪得厉害的会打折。识别完会填进名单框，你扫一眼改掉错字再用。照片只在你的浏览器里识别，不上传。第一次用要下载中文识别包（约十几 MB），之后浏览器会缓存。</p></details>
     <details><summary>手机上能用吗？</summary>
       <p>能。页面为手机做了适配，座位表可以导出图片，表格可以存成 PDF。把链接发到班群，班长学委点开就能用。</p></details>
+    <details><summary>课时记录怎么用？数据存在哪？</summary>
+      <p>先在「课时记录」里设好固定周课表和每类课的单价，之后每天自动记，不用天天填。哪天代了课、请了假或者调休，点日历上那一天改节数就行。月底自动汇总各类节数和金额，还能导出表格。数据只存在你自己设备的浏览器里，怕丢就导出备份，换手机导入回来。</p></details>
     <details><summary>真的免费吗？</summary>
       <p>真的。没有广告、没有会员、没有次数限制。觉得好用，去 GitHub 给个 Star，就是对作者最大的支持。</p></details>
   </section>
@@ -1835,6 +1993,362 @@ $("restoreFile").addEventListener("change", async e => {
   } catch (_) { aStatus("这个文件不是班务盒子的备份。", true); }
 });
 renderArchive();
+
+/* ---- 课时记录：固定周课表 + 例外修改 + 月汇总 ---- */
+(function(){
+  const TYPES = [
+    {key:"normal",  name:"正常课"},
+    {key:"sub",     name:"代课"},
+    {key:"evening", name:"晚自习"},
+    {key:"after",   name:"课后服务"}
+  ];
+  const WEEKLY_KEYS = ["normal","evening","after"]; // 代课是临时的，不进固定课表
+  const WD = ["周日","周一","周二","周三","周四","周五","周六"];
+  const LS_KEY = "classkit-lessons-v1";
+  const clampCount = v => Math.max(0, Math.min(20, parseInt(v) || 0));
+  const clampRate = v => Math.max(0, parseFloat(v) || 0);
+  const money = v => "¥" + (Math.round(v * 100) / 100).toLocaleString("zh-CN",
+    {minimumFractionDigits: Number.isInteger(Math.round(v*100)/100) ? 0 : 2,
+     maximumFractionDigits: 2});
+  const pad = n => String(n).padStart(2, "0");
+  const keyOf = d => d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate());
+
+  function blankData(){
+    const weekly = {};
+    for (let i = 0; i < 7; i++) weekly[i] = {normal:0, evening:0, after:0};
+    return {rates:{normal:0, sub:0, evening:0, after:0}, weekly, overrides:{}, swaps:[]};
+  }
+  function sanitize(raw){
+    const d = blankData();
+    if (!raw || typeof raw !== "object") return d;
+    TYPES.forEach(t => { if (raw.rates) d.rates[t.key] = clampRate(raw.rates[t.key]); });
+    for (let i = 0; i < 7; i++)
+      WEEKLY_KEYS.forEach(k => { if (raw.weekly && raw.weekly[i]) d.weekly[i][k] = clampCount(raw.weekly[i][k]); });
+    if (raw.overrides && typeof raw.overrides === "object")
+      Object.entries(raw.overrides).forEach(([date, o]) => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !o) return;
+        const item = {note: String(o.note || "").slice(0, 60)};
+        TYPES.forEach(t => item[t.key] = clampCount(o[t.key]));
+        d.overrides[date] = item;
+      });
+    if (Array.isArray(raw.swaps))
+      d.swaps = raw.swaps.filter(w => w && /^\d{4}-\d{2}-\d{2}$/.test(w.date || "") &&
+        String(w.teacher || "").trim()).slice(0, 500).map((w, i) => ({
+        id: String(w.id || ("s" + i)), date: w.date,
+        teacher: String(w.teacher).trim().slice(0, 20),
+        dir: w.dir === "helped" ? "helped" : "help",
+        count: Math.max(1, Math.min(10, parseInt(w.count) || 1)),
+        note: String(w.note || "").slice(0, 60)}));
+    return d;
+  }
+  let data = blankData();
+  try { data = sanitize(JSON.parse(localStorage.getItem(LS_KEY) || "null")); } catch (_) {}
+  const save = () => { try { localStorage.setItem(LS_KEY, JSON.stringify(data)); } catch (_) {} };
+  const configured = () => Object.values(data.weekly).some(w =>
+    WEEKLY_KEYS.some(k => w[k] > 0)) || Object.keys(data.overrides).length > 0;
+
+  const now = new Date();
+  let viewY = now.getFullYear(), viewM = now.getMonth(); // viewM: 0-11
+  let selDate = null; // "YYYY-MM-DD"
+  const status = (msg, err) => {
+    const el = $("lessonStatus");
+    el.textContent = msg || "";
+    el.classList.toggle("err", !!err);
+  };
+
+  function dayCounts(date){ // date: Date
+    const o = data.overrides[keyOf(date)];
+    if (o) return {normal:o.normal, sub:o.sub, evening:o.evening, after:o.after,
+                   note:o.note || "", manual:true};
+    const w = data.weekly[date.getDay()];
+    return {normal:w.normal, sub:0, evening:w.evening, after:w.after, note:"", manual:false};
+  }
+  const dayTotal = c => TYPES.reduce((n, t) => n + c[t.key], 0);
+  const dayMoney = c => TYPES.reduce((n, t) => n + c[t.key] * data.rates[t.key], 0);
+
+  function monthStats(y, m){
+    const done = {normal:0, sub:0, evening:0, after:0};
+    const full = {normal:0, sub:0, evening:0, after:0};
+    const days = new Date(y, m + 1, 0).getDate();
+    const todayKey = keyOf(new Date());
+    for (let d = 1; d <= days; d++){
+      const date = new Date(y, m, d), c = dayCounts(date);
+      TYPES.forEach(t => {
+        full[t.key] += c[t.key];
+        if (keyOf(date) <= todayKey) done[t.key] += c[t.key];
+      });
+    }
+    const sum = o => TYPES.reduce((n, t) => n + o[t.key], 0);
+    const amt = o => TYPES.reduce((n, t) => n + o[t.key] * data.rates[t.key], 0);
+    return {done, full, doneTotal:sum(done), fullTotal:sum(full),
+            doneMoney:amt(done), fullMoney:amt(full)};
+  }
+  const hasRates = () => TYPES.some(t => data.rates[t.key] > 0);
+
+  function renderSettings(){
+    $("lessonRates").innerHTML = TYPES.map(t =>
+      `<label>${t.name}（元/节）<input type="number" min="0" step="0.5" inputmode="decimal"
+        data-rate="${t.key}" value="${data.rates[t.key] || ""}" placeholder="0"></label>`).join("");
+    let html = `<span></span>` + WEEKLY_KEYS.map(k =>
+      `<span class="wh">${TYPES.find(t => t.key === k).name}</span>`).join("");
+    [1,2,3,4,5,6,0].forEach(wd => {
+      html += `<span class="wd">${WD[wd]}</span>` + WEEKLY_KEYS.map(k =>
+        `<input type="number" min="0" max="20" inputmode="numeric" aria-label="${WD[wd]}${k}"
+          data-weekly="${wd}:${k}" value="${data.weekly[wd][k] || ""}" placeholder="0">`).join("");
+    });
+    $("lessonWeekly").innerHTML = html;
+    if (configured()) $("lessonSettings").removeAttribute("open");
+  }
+
+  function renderSummary(){
+    const st = monthStats(viewY, viewM);
+    const isCurrent = viewY === now.getFullYear() && viewM === now.getMonth();
+    const label = isCurrent ? "本月已上" : "这个月共";
+    $("lessonSummary").innerHTML =
+      `<div class="lesson-sum">` + TYPES.map(t =>
+        `<div class="lesson-card"><div class="lt">${t.name}</div>
+         <div class="ln">${st.done[t.key]}<small> 节</small></div>
+         ${hasRates() ? `<div class="lm">${money(st.done[t.key] * data.rates[t.key])}</div>` : ""}
+         </div>`).join("") + `</div>
+       <div class="lesson-total"><span>${label}</span><b>${st.doneTotal} 节</b>
+         ${hasRates() ? `<b>${money(st.doneMoney)}</b>` : ""}
+         ${st.fullTotal !== st.doneTotal
+           ? `<span class="full">全月预计 ${st.fullTotal} 节${hasRates() ? " · " + money(st.fullMoney) : ""}</span>` : ""}
+       </div>`;
+  }
+
+  function renderCal(){
+    $("lessonMonthTitle").textContent = viewY + "年" + (viewM + 1) + "月";
+    const first = new Date(viewY, viewM, 1);
+    const lead = (first.getDay() + 6) % 7; // 周一开头
+    const days = new Date(viewY, viewM + 1, 0).getDate();
+    const todayKey = keyOf(new Date());
+    let html = "";
+    for (let i = 0; i < lead; i++) html += `<span class="lesson-day blank"></span>`;
+    for (let d = 1; d <= days; d++){
+      const date = new Date(viewY, viewM, d), k = keyOf(date), c = dayCounts(date);
+      const total = dayTotal(c);
+      html += `<button type="button" class="lesson-day${date.getDay() % 6 === 0 ? " weekend" : ""}` +
+        `${k === todayKey ? " today" : ""}${k === selDate ? " sel" : ""}" data-date="${k}"
+        aria-label="${viewM+1}月${d}日 ${total}节">
+        <span class="dn">${d}</span><br>
+        <span class="dc${total ? "" : " zero"}">${total ? total + " 节" : "—"}</span>
+        ${c.manual ? `<span class="dot"></span>` : ""}</button>`;
+    }
+    $("lessonCal").innerHTML = html;
+  }
+  const renderAll = () => { renderSummary(); renderCal(); renderSwaps(); };
+
+  function openEditor(dateKey){
+    selDate = dateKey;
+    const [y, m, d] = dateKey.split("-").map(Number);
+    const date = new Date(y, m - 1, d), c = dayCounts(date);
+    $("lessonEditTitle").textContent =
+      `${m}月${d}日 ${WD[date.getDay()]}${c.manual ? "（已手动修改）" : "（按固定课表）"}`;
+    $("lessonEditGrid").innerHTML = TYPES.map(t =>
+      `<label>${t.name}（节）<input type="number" min="0" max="20" inputmode="numeric"
+        id="lessonEdit-${t.key}" value="${c[t.key]}"></label>`).join("");
+    $("lessonNote").value = c.note || "";
+    $("lessonEditor").hidden = false;
+    renderCal();
+    $("lessonEditor").scrollIntoView({behavior:"smooth", block:"nearest"});
+  }
+  const closeEditor = () => { selDate = null; $("lessonEditor").hidden = true; renderCal(); };
+
+  $("lessonRates").addEventListener("input", e => {
+    const k = e.target.dataset.rate; if (!k) return;
+    data.rates[k] = clampRate(e.target.value); save(); renderSummary();
+  });
+  $("lessonWeekly").addEventListener("input", e => {
+    const v = e.target.dataset.weekly; if (!v) return;
+    const [wd, k] = v.split(":");
+    data.weekly[wd][k] = clampCount(e.target.value); save(); renderAll();
+  });
+  $("lessonCal").addEventListener("click", e => {
+    const btn = e.target.closest("button[data-date]");
+    if (btn) openEditor(btn.dataset.date);
+  });
+  $("lessonPrev").addEventListener("click", () => {
+    viewM--; if (viewM < 0) { viewM = 11; viewY--; } closeEditor(); renderAll();
+  });
+  $("lessonNext").addEventListener("click", () => {
+    viewM++; if (viewM > 11) { viewM = 0; viewY++; } closeEditor(); renderAll();
+  });
+  $("lessonToday").addEventListener("click", () => {
+    const t = new Date(); viewY = t.getFullYear(); viewM = t.getMonth();
+    closeEditor(); renderAll();
+  });
+  $("lessonFollowBtn").addEventListener("click", () => {
+    const w = data.weekly[$("lessonFollow").value];
+    WEEKLY_KEYS.forEach(k => $("lessonEdit-" + k).value = w[k]);
+    status("已按" + WD[$("lessonFollow").value] + "的课表填好，点「保存这一天」生效。");
+  });
+  $("lessonSaveDay").addEventListener("click", () => {
+    if (!selDate) return;
+    const o = {note: $("lessonNote").value.trim().slice(0, 60)};
+    TYPES.forEach(t => o[t.key] = clampCount($("lessonEdit-" + t.key).value));
+    data.overrides[selDate] = o; save(); renderAll(); openEditor(selDate);
+    status("已保存 " + selDate + "：共 " + dayTotal(o) + " 节" +
+      (hasRates() ? "，" + money(dayMoney(o)) : "") + "。");
+  });
+  $("lessonZeroDay").addEventListener("click", () => {
+    if (!selDate) return;
+    data.overrides[selDate] = {normal:0, sub:0, evening:0, after:0,
+      note: $("lessonNote").value.trim() || "请假/停课"};
+    save(); renderAll(); openEditor(selDate);
+    status(selDate + " 已清零，这天不计课时。");
+  });
+  $("lessonResetDay").addEventListener("click", () => {
+    if (!selDate) return;
+    delete data.overrides[selDate]; save(); renderAll(); openEditor(selDate);
+    status(selDate + " 已恢复按固定课表记。");
+  });
+  $("lessonCloseEditor").addEventListener("click", closeEditor);
+
+  $("lessonSampleBtn").addEventListener("click", () => {
+    if (configured() && !confirm("载入示例会覆盖现在的课表和单价（手动改过的日子保留），继续吗？")) return;
+    data.weekly = {0:{normal:0,evening:0,after:0}, 1:{normal:2,evening:0,after:1},
+      2:{normal:2,evening:1,after:0}, 3:{normal:3,evening:0,after:0},
+      4:{normal:2,evening:0,after:1}, 5:{normal:2,evening:1,after:0},
+      6:{normal:0,evening:0,after:0}};
+    data.rates = {normal:20, sub:25, evening:30, after:40};
+    save(); renderSettings(); renderAll();
+    status("示例课表已载入（单价只是演示），改成你自己的就行，改完自动保存。");
+  });
+  $("lessonClearBtn").addEventListener("click", () => {
+    if (!confirm("清空全部课时数据？课表、单价和手动改过的日子都会删掉。")) return;
+    data = blankData(); save(); closeEditor(); renderSettings();
+    $("lessonSettings").setAttribute("open", ""); renderAll();
+    status("课时数据已清空。");
+  });
+
+  function swapBalances(){
+    const bal = {};
+    data.swaps.forEach(w => {
+      bal[w.teacher] = (bal[w.teacher] || 0) + (w.dir === "help" ? w.count : -w.count);
+    });
+    return bal;
+  }
+  function renderSwaps(){
+    const bal = swapBalances();
+    const names = Object.keys(bal);
+    $("swapBalances").innerHTML = names.length ? names.map(n =>
+      bal[n] > 0 ? `<span class="swap-chip">${esc(n)} 欠我 ${bal[n]} 节</span>`
+      : bal[n] < 0 ? `<span class="swap-chip owe">我欠 ${esc(n)} ${-bal[n]} 节</span>`
+      : `<span class="swap-chip done">和${esc(n)}已结清</span>`).join("")
+      : `<span class="hint" style="margin:0">还没有调课记录。</span>`;
+    const list = [...data.swaps].sort((a, b) => b.date.localeCompare(a.date));
+    $("swapList").innerHTML = list.slice(0, 30).map(w =>
+      `<div class="swap-item"><span class="sd">${w.date.slice(5).replace("-", "/")}</span>
+       <span>${w.dir === "help" ? "我帮" : ""}${esc(w.teacher)}${w.dir === "help" ? "上" : "帮我上"} ${w.count} 节${w.note ? "（" + esc(w.note) + "）" : ""}</span>
+       <button type="button" data-swap-del="${esc(w.id)}">删除</button></div>`).join("") +
+      (list.length > 30 ? `<p class="hint" style="margin:8px 0 0">只显示最近 30 笔，账目余额按全部记录算。</p>` : "");
+  }
+  function applySwapToDay(w, sign){ // sign: 1 记入, -1 撤销
+    const [y, m, d] = w.date.split("-").map(Number);
+    const c = dayCounts(new Date(y, m - 1, d));
+    const o = {normal:c.normal, sub:c.sub, evening:c.evening, after:c.after, note:c.note || ""};
+    if (w.dir === "help") o.sub = clampCount(o.sub + sign * w.count);
+    else o.normal = clampCount(o.normal - sign * w.count);
+    if (sign > 0 && !o.note)
+      o.note = "调课：" + (w.dir === "help" ? "帮" + w.teacher + "上" : w.teacher + "帮我上") + w.count + "节";
+    data.overrides[w.date] = o;
+  }
+  $("swapDate").value = keyOf(new Date());
+  $("swapAddBtn").addEventListener("click", () => {
+    const teacher = $("swapTeacher").value.trim();
+    const date = $("swapDate").value;
+    if (!teacher) { status("先填对方老师的名字。", true); $("swapTeacher").focus(); return; }
+    if (!date) { status("先选调课日期。", true); return; }
+    const w = {id: "s" + Date.now().toString(36), date, teacher: teacher.slice(0, 20),
+      dir: $("swapDir").value === "helped" ? "helped" : "help",
+      count: Math.max(1, Math.min(10, parseInt($("swapCount").value) || 1)),
+      note: $("swapNote").value.trim().slice(0, 60)};
+    data.swaps.push(w); applySwapToDay(w, 1); save(); renderAll();
+    if (selDate === date) openEditor(date);
+    const bal = swapBalances()[teacher];
+    status("已记：" + (w.dir === "help" ? "我帮" + teacher + "上" : teacher + "帮我上") +
+      " " + w.count + " 节，当天节数已同步。" +
+      (bal > 0 ? teacher + "现在欠我 " + bal + " 节。"
+       : bal < 0 ? "我现在欠" + teacher + " " + (-bal) + " 节。" : "和" + teacher + "结清了。"));
+    $("swapNote").value = "";
+  });
+  $("swapList").addEventListener("click", e => {
+    const btn = e.target.closest("button[data-swap-del]"); if (!btn) return;
+    const i = data.swaps.findIndex(w => w.id === btn.dataset.swapDel);
+    if (i < 0) return;
+    const w = data.swaps[i];
+    if (!confirm("删除这笔调课记录？当天节数也会同步改回去。")) return;
+    data.swaps.splice(i, 1); applySwapToDay(w, -1); save(); renderAll();
+    if (selDate === w.date) openEditor(w.date);
+    status("这笔调课已删除，当天节数已改回去。");
+  });
+
+  function summaryText(){
+    const st = monthStats(viewY, viewM);
+    const isCurrent = viewY === now.getFullYear() && viewM === now.getMonth();
+    let txt = `⏰ ${viewY}年${viewM+1}月课时${isCurrent ? "（截至今天）" : ""}\n` +
+      TYPES.map(t => `${t.name} ${st.done[t.key]} 节` +
+        (hasRates() ? ` · ${money(st.done[t.key] * data.rates[t.key])}` : "")).join("\n") +
+      `\n合计 ${st.doneTotal} 节` + (hasRates() ? ` · ${money(st.doneMoney)}` : "");
+    if (st.fullTotal !== st.doneTotal)
+      txt += `\n全月预计 ${st.fullTotal} 节` + (hasRates() ? ` · ${money(st.fullMoney)}` : "");
+    const bal = swapBalances();
+    const owing = Object.entries(bal).filter(([, v]) => v !== 0);
+    if (owing.length) txt += "\n调课账：" + owing.map(([n, v]) =>
+      v > 0 ? n + "欠我" + v + "节" : "我欠" + n + (-v) + "节").join("，");
+    return txt;
+  }
+  $("lessonCopyBtn").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(summaryText()); status("本月汇总已复制。"); }
+    catch (_) { status("复制没成功，长按选中文字手动复制。", true); }
+  });
+  $("lessonCsvBtn").addEventListener("click", () => {
+    const days = new Date(viewY, viewM + 1, 0).getDate();
+    const rows = [["日期","星期","正常课","代课","晚自习","课后服务","合计节数","金额(元)","备注"]];
+    for (let d = 1; d <= days; d++){
+      const date = new Date(viewY, viewM, d), c = dayCounts(date);
+      rows.push([keyOf(date), WD[date.getDay()], c.normal, c.sub, c.evening, c.after,
+        dayTotal(c), (Math.round(dayMoney(c) * 100) / 100), c.note || ""]);
+    }
+    const st = monthStats(viewY, viewM);
+    rows.push(["全月合计","",st.full.normal,st.full.sub,st.full.evening,st.full.after,
+      st.fullTotal, Math.round(st.fullMoney * 100) / 100, ""]);
+    const csv = "﻿" + rows.map(r => r.map(v =>
+      `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], {type:"text/csv;charset=utf-8"}));
+    a.download = `课时记录-${viewY}年${viewM+1}月.csv`;
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    status("表格已导出，Excel 和 WPS 都能打开。");
+  });
+  $("lessonBackupBtn").addEventListener("click", () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(
+      [JSON.stringify({app:"classkit-lessons", data}, null, 2)],
+      {type:"application/json"}));
+    a.download = "班务盒子-课时记录备份.json";
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    status("备份已导出，存到网盘或发给自己，换手机时导入回来。");
+  });
+  $("lessonRestoreBtn").addEventListener("click", () => {
+    const f = $("lessonRestoreFile"); f.value = ""; f.click();
+  });
+  $("lessonRestoreFile").addEventListener("change", async e => {
+    const file = e.target.files[0]; if (!file) return;
+    try {
+      const raw = JSON.parse(await file.text());
+      const inner = raw && raw.app === "classkit-lessons" ? raw.data : raw;
+      if (!inner || typeof inner !== "object" || !inner.weekly) throw new Error("bad");
+      if (!confirm("导入备份会覆盖现在的课时数据，继续吗？")) return;
+      data = sanitize(inner); save(); closeEditor(); renderSettings(); renderAll();
+      status("课时备份导入成功。");
+    } catch (_) { status("这个文件不是班务盒子的课时备份。", true); }
+  });
+
+  renderSettings();
+  renderAll();
+})();
 
 /* Hero 座位预览 */
 (function(){
