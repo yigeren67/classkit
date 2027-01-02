@@ -536,6 +536,8 @@
   body[data-role="teacher"] #tabs button:not([data-tab="archive"]):not([data-tab="lesson"]),
   body[data-role="teacher"] .feat:not([data-feat="archive"]):not([data-feat="lesson"]),
   body[data-role="teacher"] .preview{display:none}
+  body[data-role="teacher"] #rosterCard,
+  body[data-role="teacher"] #toolStep{display:none}
 </style>
 </head>
 <body>
@@ -589,8 +591,8 @@
 
   <section class="block" id="tool">
     <h2 class="title">打开就能用</h2>
-    <p class="lead">不用下载，不用注册。粘贴名单，选个工具，结果直接复制发班群，或者打印出来。</p>
-    <section class="card no-print">
+    <p class="lead" id="toolLead">不用下载，不用注册。粘贴名单，选个工具，结果直接复制发班群，或者打印出来。</p>
+    <section class="card no-print" id="rosterCard">
     <h2><span class="step">1</span>粘贴名单</h2>
     <p class="hint">一行一个名字；也可以从 Excel 整列复制粘贴，或用逗号、空格分隔。带学号也行（如「20260101 张三」）。想按成绩均衡分组，就在名字后面加分数（如「张三 92」）。嫌一个个输麻烦，就点「导入成绩单」：Excel 文件最准，截图其次，拍照也行，姓名和总分自动填进来，文件不上传。</p>
     <textarea id="roster" placeholder="张三&#10;李四&#10;王五&#10;……"></textarea>
@@ -606,7 +608,7 @@
 
   <section class="card">
     <div class="no-print">
-      <h2><span class="step">2</span>选一个工具</h2>
+      <h2><span class="step" id="toolStep">2</span>选一个工具</h2>
       <div class="tabs" id="tabs">
         <button type="button" data-tab="group" aria-pressed="true"><span class="ic">🎲</span><span class="t">随机分组</span><span class="d">人数自动平均</span></button>
         <button type="button" data-tab="seat" aria-pressed="false"><span class="ic">🪑</span><span class="t">排座位</span><span class="d">可点选互换</span></button>
@@ -727,7 +729,13 @@
 
     <div class="panel" id="panel-archive">
       <div class="toolbar no-print">
-        <p class="hint" style="margin:0 0 10px">每次考试导入一次成绩单（Excel 最准，截图/照片也能认），总分和各科都存下来。数据只存在这台设备的浏览器里，不上传；怕丢就定期导出备份。</p>
+        <div class="row" style="margin-bottom:10px">
+          <label>班级 <select id="classSelect"></select></label>
+          <button id="classNewBtn" type="button">＋ 新建班级</button>
+          <button id="classRenameBtn" type="button">改名</button>
+          <button id="classDelBtn" type="button">删除班级</button>
+        </div>
+        <p class="hint" style="margin:0 0 10px">每次考试导入一次成绩单（Excel 最准，截图/照片也能认），总分和各科都存下来。数据只存在这台设备的浏览器里，不上传。班主任导入后生成分享链接发到教师群，科任老师点开就能同步这个班的档案，不用自己再导一遍。</p>
         <div class="row">
           <label>这次考试叫 <input type="text" id="examName" placeholder="如：第一次月考" style="width:150px"></label>
           <button class="primary" id="examImportBtn" type="button">📥 导入这次成绩</button>
@@ -736,9 +744,18 @@
         <p class="status" id="archiveStatus" style="margin-top:8px"></p>
         <div class="exam-chips" id="examChips"></div>
         <div class="row" style="margin-top:6px">
+          <button class="primary" id="shareLinkBtn" type="button">🔗 生成分享链接</button>
+          <button id="classPackBtn" type="button">📦 导出班级档案包</button>
           <button id="backupBtn" type="button">💾 导出备份</button>
           <button id="restoreBtn" type="button">📂 导入备份</button>
           <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+        </div>
+        <div id="shareBox" hidden style="margin-top:10px">
+          <textarea id="shareLink" readonly rows="3" style="width:100%"></textarea>
+          <div class="row" style="margin-top:8px">
+            <button class="primary" id="shareCopyBtn" type="button">复制链接</button>
+            <span class="hint">发到教师群即可。链接里就是这个班的成绩，谁拿到谁能看，别往外转；学生记事不会带出去。</span>
+          </div>
         </div>
       </div>
       <div id="archiveMain"></div>
@@ -1319,6 +1336,9 @@ $("tabs").addEventListener("click", e => {
     $("navFeatures").textContent = r === "teacher" ? "两个工具" : "八个工具";
     $("heroSub").textContent = r === "teacher" ? TEACHER_SUB : HEAD_SUB;
     $("heroCta").textContent = r === "teacher" ? "开始使用" : "开始排表";
+    $("toolLead").textContent = r === "teacher"
+      ? "不用下载，不用注册。班主任发来的档案链接点开就能导入，带几个班就切换几个班。"
+      : "不用下载，不用注册。粘贴名单，选个工具，结果直接复制发班群，或者打印出来。";
     if (r === "teacher")
       document.querySelector('[data-tab="archive"]').click();
   }
@@ -1870,17 +1890,45 @@ refreshCount();
 
 /* ---- 学生档案 ---- */
 const SUBJECTS = ["总分","语文","数学","英语","物理","化学","生物","历史","地理","政治","体育","美术","音乐","信息技术","科学","道法"];
-function loadArchive() {
+const CLASSES_KEY = "classkit-classes-v1";
+function blankArchive() { return { exams: [], notes: {} }; }
+function loadClasses() {
+  try {
+    const d = JSON.parse(localStorage.getItem(CLASSES_KEY) || "null");
+    if (d && d.classes && typeof d.classes === "object" &&
+        Object.keys(d.classes).length) {
+      if (!d.classes[d.current]) d.current = Object.keys(d.classes)[0];
+      return d;
+    }
+  } catch (_) {}
+  // 旧版单班级数据迁进来
+  let old = blankArchive();
   try {
     const a = JSON.parse(localStorage.getItem("classkit-archive") || "null");
-    if (a && Array.isArray(a.exams)) return a;
+    if (a && Array.isArray(a.exams)) old = { exams: a.exams, notes: a.notes || {} };
   } catch (_) {}
-  return { exams: [], notes: {} };
+  return { current: "我的班级", classes: { "我的班级": old } };
 }
+let classStore = loadClasses();
+let archive = classStore.classes[classStore.current];
 function saveArchive(a) {
-  try { localStorage.setItem("classkit-archive", JSON.stringify(a)); } catch (_) {}
+  if (a) { archive = a; classStore.classes[classStore.current] = a; }
+  try { localStorage.setItem(CLASSES_KEY, JSON.stringify(classStore)); } catch (_) {}
 }
-let archive = loadArchive();
+function switchClass(name) {
+  if (!classStore.classes[name]) return;
+  classStore.current = name;
+  archive = classStore.classes[name];
+  archiveStudent = "";
+  saveArchive();
+  renderClassSelect();
+  renderArchive();
+}
+function renderClassSelect() {
+  $("classSelect").innerHTML = Object.keys(classStore.classes).map(n =>
+    '<option value="' + esc(n) + '"' +
+    (n === classStore.current ? " selected" : "") + ">" + esc(n) + "</option>").join("");
+}
 let archiveStudent = "";
 function aStatus(msg, err) {
   const el = $("archiveStatus");
@@ -2127,6 +2175,12 @@ $("restoreFile").addEventListener("change", async e => {
   try {
     const data = JSON.parse(await file.text());
     if (!data || !Array.isArray(data.exams)) throw new Error("bad");
+    if (data.type === "classkit-class") {
+      const r = mergeClassPayload(data);
+      aStatus("已同步「" + r.name + "」：新增 " + r.added +
+        " 次考试，更新 " + r.updated + " 次。");
+      return;
+    }
     if (!confirm("导入备份会覆盖当前档案（" + archive.exams.length +
         " 次考试 → " + data.exams.length + " 次），继续吗？")) return;
     archive = { exams: data.exams, notes: data.notes || {} };
@@ -2134,7 +2188,145 @@ $("restoreFile").addEventListener("change", async e => {
     aStatus("备份导入成功：" + archive.exams.length + " 次考试。");
   } catch (_) { aStatus("这个文件不是班务盒子的备份。", true); }
 });
+/* ---- 班级切换 / 分享链接 / 档案包 ---- */
+$("classSelect").addEventListener("change", e => {
+  switchClass(e.target.value);
+  aStatus("已切换到「" + classStore.current + "」。");
+});
+$("classNewBtn").addEventListener("click", () => {
+  const name = (prompt("新班级叫什么？如：高一(3)班") || "").trim().slice(0, 20);
+  if (!name) return;
+  if (classStore.classes[name]) { switchClass(name); return; }
+  classStore.classes[name] = blankArchive();
+  switchClass(name);
+  aStatus("已新建「" + name + "」，导入成绩或点班主任发的链接即可。");
+});
+$("classRenameBtn").addEventListener("click", () => {
+  const old = classStore.current;
+  const name = (prompt("把「" + old + "」改名为：", old) || "").trim().slice(0, 20);
+  if (!name || name === old) return;
+  if (classStore.classes[name]) { aStatus("已经有「" + name + "」了。", true); return; }
+  classStore.classes[name] = classStore.classes[old];
+  delete classStore.classes[old];
+  classStore.current = name;
+  saveArchive(); renderClassSelect();
+  aStatus("已改名为「" + name + "」。");
+});
+$("classDelBtn").addEventListener("click", () => {
+  const names = Object.keys(classStore.classes);
+  if (names.length <= 1) { aStatus("只剩一个班级了，不能删。", true); return; }
+  const name = classStore.current;
+  if (!confirm("删除「" + name + "」的全部档案？这台设备上的记录会没了。")) return;
+  delete classStore.classes[name];
+  switchClass(Object.keys(classStore.classes)[0]);
+  aStatus("已删除「" + name + "」。");
+});
+function classPayload() {
+  return { v: 1, type: "classkit-class", class: classStore.current,
+           exams: archive.exams };
+}
+function mergeClassPayload(data) {
+  const name = String(data.class || "我的班级").trim().slice(0, 20) || "我的班级";
+  if (!classStore.classes[name]) classStore.classes[name] = blankArchive();
+  const target = classStore.classes[name];
+  let added = 0, updated = 0;
+  (data.exams || []).forEach(ex => {
+    if (!ex || !ex.name || !ex.scores) return;
+    const i = target.exams.findIndex(x => x.name === ex.name);
+    if (i === -1) { target.exams.push(ex); added++; }
+    else { target.exams[i] = ex; updated++; }
+  });
+  switchClass(name);
+  return { name, added, updated };
+}
+const b64urlEncode = bytes => {
+  let bin = "";
+  bytes.forEach(b => bin += String.fromCharCode(b));
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+};
+const b64urlDecode = str => {
+  const bin = atob(str.replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(bin, c => c.charCodeAt(0));
+};
+async function encodeShare(payload) {
+  const raw = new TextEncoder().encode(JSON.stringify(payload));
+  if (window.CompressionStream) {
+    const stream = new Blob([raw]).stream()
+      .pipeThrough(new CompressionStream("gzip"));
+    const buf = await new Response(stream).arrayBuffer();
+    return "g." + b64urlEncode(new Uint8Array(buf));
+  }
+  return "p." + b64urlEncode(raw);
+}
+async function decodeShare(str) {
+  const dot = str.indexOf(".");
+  const kind = str.slice(0, dot), body = str.slice(dot + 1);
+  const bytes = b64urlDecode(body);
+  if (kind === "g") {
+    const stream = new Blob([bytes]).stream()
+      .pipeThrough(new DecompressionStream("gzip"));
+    return JSON.parse(await new Response(stream).text());
+  }
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+$("shareLinkBtn").addEventListener("click", async () => {
+  if (!archive.exams.length) {
+    aStatus("这个班还没有导入过成绩，先导入一次再分享。", true); return;
+  }
+  try {
+    const code = await encodeShare(classPayload());
+    const base = location.protocol.startsWith("http")
+      ? location.origin + location.pathname
+      : "https://yigeren67.github.io/classkit/";
+    $("shareLink").value = base + "#share=" + code;
+    $("shareBox").hidden = false;
+    $("shareLink").select();
+    aStatus("分享链接已生成（" + $("shareLink").value.length +
+      " 个字符），复制后发到教师群。" +
+      ($("shareLink").value.length > 3000
+        ? "链接偏长，考试次数多时建议改发班级档案包文件。" : ""));
+  } catch (_) { aStatus("链接生成失败，改用导出班级档案包发文件。", true); }
+});
+$("shareCopyBtn").addEventListener("click", async () => {
+  const text = $("shareLink").value;
+  try { await navigator.clipboard.writeText(text); aStatus("链接已复制，去教师群粘贴发送。"); }
+  catch (_) { $("shareLink").select(); aStatus("已选中链接，长按复制。"); }
+});
+$("classPackBtn").addEventListener("click", () => {
+  if (!archive.exams.length) {
+    aStatus("这个班还没有导入过成绩，先导入一次再导出。", true); return;
+  }
+  const blob = new Blob([JSON.stringify(classPayload(), null, 2)],
+    { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "班务盒子-" + classStore.current + "-档案包.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  aStatus("档案包已导出，发到教师群，科任老师在学生档案里点「导入备份」选这个文件即可。");
+});
+async function importShareFromHash() {
+  const m = location.hash.match(/#share=([A-Za-z0-9._-]+)/);
+  if (!m) return;
+  try {
+    const data = await decodeShare(m[1]);
+    if (!data || data.type !== "classkit-class" || !Array.isArray(data.exams))
+      throw new Error("bad");
+    history.replaceState(null, "", location.pathname + location.search);
+    const name = String(data.class || "我的班级");
+    if (!confirm("收到「" + name + "」的学生档案（" + data.exams.length +
+        " 次考试），导入到这台设备吗？同名考试会更新，你自己的学生记事保留。")) return;
+    const r = mergeClassPayload(data);
+    document.querySelector('[data-tab="archive"]').click();
+    aStatus("已同步「" + r.name + "」：新增 " + r.added +
+      " 次考试，更新 " + r.updated + " 次。");
+  } catch (_) {
+    aStatus("这个分享链接读不出来，可能被截断了，让班主任重新发一次。", true);
+  }
+}
+renderClassSelect();
 renderArchive();
+importShareFromHash();
 
 /* ---- 课时记录：点一下记一节 + 调课账本 + 月汇总（简化版） ---- */
 (function(){
