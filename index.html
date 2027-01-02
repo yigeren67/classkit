@@ -84,7 +84,7 @@
 
 /* 安装到桌面（PWA） */
 (function(){
-  if ("serviceWorker" in navigator && location.protocol.startsWith("http"))
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http") && location.hostname !== "localhost")
     navigator.serviceWorker.register("sw.js").catch(() => {});
   let deferred = null;
   const btn = document.getElementById("installBtn");
@@ -1046,8 +1046,13 @@
 const APP_VERSION = "2.0.0";
 /* 新版提示：对比同目录 version.json，有新版弹条，点一下带版本号刷新 */
 (function(){
-  if (!location.protocol.startsWith("http")) return;
-  fetch("version.json?t=" + Date.now(), { cache: "no-store" })
+  const inApp = location.hostname === "localhost" ||
+    (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  if (!location.protocol.startsWith("http") && !inApp) return;
+  const versionUrl = inApp
+    ? "https://yigeren67.github.io/classkit/version.json?t=" + Date.now()
+    : "version.json?t=" + Date.now();
+  fetch(versionUrl, { cache: "no-store" })
     .then(r => r.ok ? r.json() : null)
     .then(info => {
       if (!info || !info.version) return;
@@ -1062,7 +1067,10 @@ const APP_VERSION = "2.0.0";
         "有新版本 v" + info.version + (info.notes ? "：" + info.notes : "");
       document.getElementById("updateBar").hidden = false;
       document.getElementById("updateGo").addEventListener("click", () => {
-        location.replace(location.pathname + "?v=" + info.version + location.hash);
+        if (inApp)
+          location.href = "https://github.com/yigeren67/classkit/releases/latest/download/classkit.apk";
+        else
+          location.replace(location.pathname + "?v=" + info.version + location.hash);
       });
       document.getElementById("updateLater").addEventListener("click", () => {
         document.getElementById("updateBar").hidden = true;
@@ -1854,7 +1862,7 @@ refreshCount();
 
 /* 安装到桌面（PWA） */
 (function(){
-  if ("serviceWorker" in navigator && location.protocol.startsWith("http"))
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http") && location.hostname !== "localhost")
     navigator.serviceWorker.register("sw.js").catch(() => {});
   let deferred = null;
   const btn = document.getElementById("installBtn");
