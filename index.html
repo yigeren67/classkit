@@ -366,7 +366,7 @@ $("examFile").addEventListener("change", async e => {
   const file = e.target.files[0];
   if (!file) return;
   const btn = $("examImportBtn");
-  btn.disabled = true;
+  btn.textContent = "📥 导入中…";
   try {
     let subjects, scores;
     if (/\.(xlsx|xls|csv)$/i.test(file.name)) {
@@ -412,8 +412,9 @@ $("examFile").addEventListener("change", async e => {
       subjects.join("、") + " 都存好了。");
   } catch (err) {
     aStatus("导入没成功，检查网络或换 Excel 文件再试。", true);
-  } finally { btn.disabled = false; }
+  } finally { btn.textContent = "📥 导入这次成绩"; }
 });
+$("examFile").addEventListener("cancel", () => aStatus("没选文件，点按钮重新选。"));
 $("backupBtn").addEventListener("click", () => {
   const blob = new Blob([JSON.stringify(archive, null, 2)],
     { type: "application/json" });
