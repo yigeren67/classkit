@@ -175,274 +175,6 @@
 })();
 
 
-/* ---- 学生档案 ---- */
-const SUBJECTS = ["总分","语文","数学","英语","物理","化学","生物","历史","地理","政治","体育","美术","音乐","信息技术","科学","道法"];
-function loadArchive() {
-  try {
-    const a = JSON.parse(localStorage.getItem("classkit-archive") || "null");
-    if (a && Array.isArray(a.exams)) return a;
-  } catch (_) {}
-  return { exams: [], notes: {} };
-}
-function saveArchive(a) {
-  try { localStorage.setItem("classkit-archive", JSON.stringify(a)); } catch (_) {}
-}
-let archive = loadArchive();
-let archiveStudent = "";
-function aStatus(msg, err) {
-  const el = $("archiveStatus");
-  el.textContent = msg || "";
-  el.classList.toggle("err", !!err);
-}
-function fmtScore(v) {
-  if (v === null || v === undefined || isNaN(v)) return "—";
-  return Number.isInteger(v) ? String(v) : v.toFixed(1);
-}
-function diffHtml(cur, prev) {
-  if (cur == null || prev == null || isNaN(cur) || isNaN(prev)) return "";
-  const d = cur - prev;
-  if (Math.abs(d) < 0.05) return ' <span style="color:var(--muted)">→0</span>';
-  const t = (d > 0 ? "↑" : "↓") + fmtScore(Math.abs(d));
-  return ' <span class="' + (d > 0 ? "up" : "down") + '">' + t + "</span>";
-}
-async function parseSpreadsheetDetailed(file) {
-  if (!window.XLSX)
-    await loadScript("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js");
-  const buf = await file.arrayBuffer();
-  const wb = XLSX.read(buf, { type: "array" });
-  const ws = wb.Sheets[wb.SheetNames[0]];
-  const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
-  let headIdx = -1, nameCol = -1;
-  const subjCols = []; // {name, col}
-  for (let r = 0; r < Math.min(rows.length, 6); r++) {
-    const row = rows[r].map(c => String(c).trim());
-    const nc = row.findIndex(c => c.includes("姓名"));
-    if (nc === -1) continue;
-    headIdx = r; nameCol = nc;
-    const next = (rows[r + 1] || []).map(c => String(c).trim());
-    const found = [];
-    row.forEach((c, i) => {
-      const subj = SUBJECTS.find(x => c.includes(x));
-      if (subj && !found.some(f => f.name === subj)) found.push({ name: subj, col: i });
-    });
-    found.sort((a, b) => a.col - b.col);
-    found.forEach((f, idx) => {
-      const limit = idx + 1 < found.length ? found[idx + 1].col : f.col + 4;
-      let col = f.col;
-      for (let i = f.col; i < limit; i++) {
-        if ((next[i] || "").includes("得分")) { col = i; break; }
-      }
-      subjCols.push({ name: f.name, col });
-    });
-    break;
-  }
-  const scores = {};
-  if (nameCol === -1) return { subjects: [], scores };
-  if (!subjCols.length) subjCols.push({ name: "总分", col: nameCol + 1 });
-  for (let r = headIdx + 1; r < rows.length; r++) {
-    const row = rows[r];
-    const name = String(row[nameCol] || "").trim();
-    if (!/^[\u4e00-\u9fa5]{2,4}$/.test(name)) continue;
-    const rec = {};
-    subjCols.forEach(({ name: subj, col }) => {
-      const v = parseFloat(row[col]);
-      if (!isNaN(v)) rec[subj] = v;
-    });
-    if (Object.keys(rec).length) scores[name] = rec;
-  }
-  return { subjects: subjCols.map(x => x.name), scores };
-}
-function renderArchive() {
-  const chips = $("examChips");
-  chips.innerHTML = archive.exams.map((e, i) =>
-    '<span class="exam-chip">' + esc(e.name) + "（" + Object.keys(e.scores).length + '人）' +
-    '<button type="button" data-del-exam="' + i + '" title="删除这次考试">✕</button></span>'
-  ).join("") || '<span class="hint">还没有导入过考试，先导入第一次月考的成绩单。</span>';
-  const main = $("archiveMain");
-  if (!archive.exams.length) { main.innerHTML = ""; return; }
-  const students = [...new Set(archive.exams.flatMap(e => Object.keys(e.scores)))];
-  if (!students.includes(archiveStudent)) archiveStudent = students[0] || "";
-  const opts = sel => archive.exams.map((e, i) =>
-    '<option value="' + i + '"' + (i === sel ? " selected" : "") + ">" + esc(e.name) + "</option>").join("");
-  const aIdx = archive.exams.length >= 2 ? archive.exams.length - 2 : 0;
-  const bIdx = archive.exams.length - 1;
-  let html = '<div class="toolbar no-print" style="margin-top:14px">' +
-    "<b>两次考试对比</b>" +
-    '<div class="row" style="margin-top:10px"><select id="cmpA">' + opts(aIdx) + "</select>" +
-    '<span>→</span><select id="cmpB">' + opts(bIdx) + "</select></div>" +
-    '<div id="cmpOut"></div></div>';
-  html += '<div class="no-print" style="margin-top:18px"><b>点开一个学生看档案</b>' +
-    '<div class="stu-grid">' + students.map(n =>
-      '<button type="button" data-stu="' + esc(n) + '" aria-pressed="' +
-      (n === archiveStudent) + '">' + esc(n) + "</button>").join("") + "</div></div>";
-  html += '<div id="stuOut"></div>';
-  main.innerHTML = html;
-  renderCompare();
-  renderStudent();
-}
-function renderCompare() {
-  const out = $("cmpOut"); if (!out) return;
-  const A = archive.exams[+$("cmpA").value], B = archive.exams[+$("cmpB").value];
-  if (!A || !B) { out.innerHTML = ""; return; }
-  const subjects = [...new Set([...A.subjects, ...B.subjects])];
-  const names = [...new Set([...Object.keys(A.scores), ...Object.keys(B.scores)])];
-  let html = '<div class="table-wrap"><table><tr><th>姓名</th>' +
-    subjects.map(su => "<th>" + esc(su) + "</th>").join("") + "</tr>";
-  names.forEach(n => {
-    html += "<tr><td><b>" + esc(n) + "</b></td>" + subjects.map(su => {
-      const av = A.scores[n] ? A.scores[n][su] : null;
-      const bv = B.scores[n] ? B.scores[n][su] : null;
-      return "<td>" + fmtScore(bv) + diffHtml(bv, av) + "</td>";
-    }).join("") + "</tr>";
-  });
-  html += "</table></div><p class=\"hint\" style=\"margin-top:8px\">数字是「" + esc(B.name) +
-    "」的分数，箭头是和「" + esc(A.name) + "」比涨了还是降了。</p>";
-  out.innerHTML = html;
-}
-function renderStudent() {
-  const out = $("stuOut"); if (!out) return;
-  const n = archiveStudent;
-  if (!n) { out.innerHTML = ""; return; }
-  const subjects = [...new Set(archive.exams.flatMap(e => e.subjects))];
-  let html = '<div class="log-card"><h3>🗂️ ' + esc(n) + " 的档案</h3>" +
-    '<div class="table-wrap"><table><tr><th>考试</th>' +
-    subjects.map(su => "<th>" + esc(su) + "</th>").join("") + "</tr>";
-  archive.exams.forEach((e, i) => {
-    const prev = i > 0 ? archive.exams[i - 1] : null;
-    html += "<tr><td><b>" + esc(e.name) + "</b></td>" + subjects.map(su => {
-      const v = e.scores[n] ? e.scores[n][su] : null;
-      const pv = prev && prev.scores[n] ? prev.scores[n][su] : null;
-      return "<td>" + fmtScore(v) + diffHtml(v, pv) + "</td>";
-    }).join("") + "</tr>";
-  });
-  html += "</table></div>";
-  const notes = (archive.notes[n] || []).slice().sort((x, y) => x.date < y.date ? 1 : -1);
-  html += '<h4 style="margin:16px 0 4px">记事</h4>';
-  html += notes.length ? notes.map((t, i) =>
-    '<div class="note-item"><span class="nd">' + esc(t.date) + "</span><span>" + esc(t.text) +
-    '</span><button type="button" data-del-note="' + i + '">删除</button></div>').join("")
-    : '<p class="hint">还没有记事。</p>';
-  html += '<div class="row no-print" style="margin-top:12px">' +
-    '<input type="date" id="noteDate">' +
-    '<input type="text" id="noteText" placeholder="记一件事，如：作弊被抓 / 数学进步奖" style="flex:1;min-width:180px">' +
-    '<button class="primary" id="noteAdd" type="button">记下来</button></div></div>';
-  out.innerHTML = html;
-  const nd = $("noteDate");
-  if (nd) nd.value = new Date().toISOString().slice(0, 10);
-  $("noteAdd").addEventListener("click", () => {
-    const text = $("noteText").value.trim();
-    if (!text) { aStatus("先写记事内容。", true); return; }
-    (archive.notes[n] = archive.notes[n] || []).push(
-      { date: $("noteDate").value || new Date().toISOString().slice(0, 10), text });
-    saveArchive(archive); renderStudent(); aStatus("已记到 " + n + " 的档案里。");
-  });
-  out.querySelectorAll("[data-del-note]").forEach(b =>
-    b.addEventListener("click", () => {
-      const sorted = (archive.notes[n] || []).slice().sort((x, y) => x.date < y.date ? 1 : -1);
-      const target = sorted[+b.dataset.delNote];
-      archive.notes[n] = archive.notes[n].filter(t => t !== target);
-      saveArchive(archive); renderStudent();
-    }));
-}
-$("archiveMain").addEventListener("click", e => {
-  const stu = e.target.closest("[data-stu]");
-  if (stu) { archiveStudent = stu.dataset.stu; renderArchive(); }
-});
-$("archiveMain").addEventListener("change", e => {
-  if (e.target.id === "cmpA" || e.target.id === "cmpB") renderCompare();
-});
-$("examChips").addEventListener("click", e => {
-  const b = e.target.closest("[data-del-exam]");
-  if (!b) return;
-  const ex = archive.exams[+b.dataset.delExam];
-  if (!confirm("删除「" + ex.name + "」的全部成绩？记事不受影响。")) return;
-  archive.exams.splice(+b.dataset.delExam, 1);
-  saveArchive(archive); renderArchive(); aStatus("已删除「" + ex.name + "」。");
-});
-$("examImportBtn").addEventListener("click", () => {
-  const f = $("examFile"); f.value = ""; f.click();
-});
-$("examFile").addEventListener("change", async e => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const btn = $("examImportBtn");
-  btn.textContent = "📥 导入中…";
-  try {
-    let subjects, scores;
-    if (/\.(xlsx|xls|csv)$/i.test(file.name)) {
-      aStatus("正在读取成绩单…");
-      ({ subjects, scores } = await parseSpreadsheetDetailed(file));
-    } else {
-      aStatus("正在识别照片…第一次要下载识别包，约十几 MB。");
-      if (!window.Tesseract)
-        await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js");
-      if (!ocrWorker)
-        ocrWorker = await Tesseract.createWorker("chi_sim+eng", 1, {
-          logger: m => {
-            if (m.status === "recognizing text")
-              aStatus("正在识别照片… " + Math.round(m.progress * 100) + "%");
-          }
-        });
-      await ocrWorker.setParameters({ tessedit_pageseg_mode: "6" });
-      const prepared = await preprocessImage(file).catch(() => file);
-      const { data } = await ocrWorker.recognize(prepared);
-      subjects = ["总分"]; scores = {};
-      parseOcrText(data.text).forEach(line => {
-        const m = line.match(/^([\u4e00-\u9fa5]{2,4})\s+([\d.]+)$/);
-        if (m) scores[m[1]] = { "总分": parseFloat(m[2]) };
-      });
-    }
-    const count = Object.keys(scores).length;
-    if (!count) {
-      aStatus("没读到成绩。Excel 文件最准，确认表头有「姓名」和各科名称。", true);
-      return;
-    }
-    const name = $("examName").value.trim() ||
-      "第" + (archive.exams.length + 1) + "次考试";
-    const exist = archive.exams.findIndex(x => x.name === name);
-    const exam = { name, date: new Date().toISOString().slice(0, 10), subjects, scores };
-    if (exist !== -1) {
-      if (!confirm("已经有「" + name + "」了，覆盖它吗？")) return;
-      archive.exams[exist] = exam;
-    } else archive.exams.push(exam);
-    saveArchive(archive);
-    $("examName").value = "";
-    renderArchive();
-    aStatus("导入成功：「" + name + "」" + count + " 人，" +
-      subjects.join("、") + " 都存好了。");
-  } catch (err) {
-    aStatus("导入没成功，检查网络或换 Excel 文件再试。", true);
-  } finally { btn.textContent = "📥 导入这次成绩"; }
-});
-$("examFile").addEventListener("cancel", () => aStatus("没选文件，点按钮重新选。"));
-$("backupBtn").addEventListener("click", () => {
-  const blob = new Blob([JSON.stringify(archive, null, 2)],
-    { type: "application/json" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "班务盒子-学生档案备份.json";
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-  aStatus("备份已导出，存到网盘或发给自己，换手机时导入回来。");
-});
-$("restoreBtn").addEventListener("click", () => {
-  const f = $("restoreFile"); f.value = ""; f.click();
-});
-$("restoreFile").addEventListener("change", async e => {
-  const file = e.target.files[0];
-  if (!file) return;
-  try {
-    const data = JSON.parse(await file.text());
-    if (!data || !Array.isArray(data.exams)) throw new Error("bad");
-    if (!confirm("导入备份会覆盖当前档案（" + archive.exams.length +
-        " 次考试 → " + data.exams.length + " 次），继续吗？")) return;
-    archive = { exams: data.exams, notes: data.notes || {} };
-    saveArchive(archive); renderArchive();
-    aStatus("备份导入成功：" + archive.exams.length + " 次考试。");
-  } catch (_) { aStatus("这个文件不是班务盒子的备份。", true); }
-});
-renderArchive();
-
 /* Hero 座位预览 */
   .preview{background:var(--card);border-radius:18px;padding:18px;color:var(--ink);
     box-shadow:0 18px 40px rgba(0,0,0,.28);transform:rotate(1.6deg);position:relative;z-index:1}
@@ -1835,6 +1567,274 @@ refreshCount();
     }
   });
 })();
+
+/* ---- 学生档案 ---- */
+const SUBJECTS = ["总分","语文","数学","英语","物理","化学","生物","历史","地理","政治","体育","美术","音乐","信息技术","科学","道法"];
+function loadArchive() {
+  try {
+    const a = JSON.parse(localStorage.getItem("classkit-archive") || "null");
+    if (a && Array.isArray(a.exams)) return a;
+  } catch (_) {}
+  return { exams: [], notes: {} };
+}
+function saveArchive(a) {
+  try { localStorage.setItem("classkit-archive", JSON.stringify(a)); } catch (_) {}
+}
+let archive = loadArchive();
+let archiveStudent = "";
+function aStatus(msg, err) {
+  const el = $("archiveStatus");
+  el.textContent = msg || "";
+  el.classList.toggle("err", !!err);
+}
+function fmtScore(v) {
+  if (v === null || v === undefined || isNaN(v)) return "—";
+  return Number.isInteger(v) ? String(v) : v.toFixed(1);
+}
+function diffHtml(cur, prev) {
+  if (cur == null || prev == null || isNaN(cur) || isNaN(prev)) return "";
+  const d = cur - prev;
+  if (Math.abs(d) < 0.05) return ' <span style="color:var(--muted)">→0</span>';
+  const t = (d > 0 ? "↑" : "↓") + fmtScore(Math.abs(d));
+  return ' <span class="' + (d > 0 ? "up" : "down") + '">' + t + "</span>";
+}
+async function parseSpreadsheetDetailed(file) {
+  if (!window.XLSX)
+    await loadScript("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js");
+  const buf = await file.arrayBuffer();
+  const wb = XLSX.read(buf, { type: "array" });
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+  let headIdx = -1, nameCol = -1;
+  const subjCols = []; // {name, col}
+  for (let r = 0; r < Math.min(rows.length, 6); r++) {
+    const row = rows[r].map(c => String(c).trim());
+    const nc = row.findIndex(c => c.includes("姓名"));
+    if (nc === -1) continue;
+    headIdx = r; nameCol = nc;
+    const next = (rows[r + 1] || []).map(c => String(c).trim());
+    const found = [];
+    row.forEach((c, i) => {
+      const subj = SUBJECTS.find(x => c.includes(x));
+      if (subj && !found.some(f => f.name === subj)) found.push({ name: subj, col: i });
+    });
+    found.sort((a, b) => a.col - b.col);
+    found.forEach((f, idx) => {
+      const limit = idx + 1 < found.length ? found[idx + 1].col : f.col + 4;
+      let col = f.col;
+      for (let i = f.col; i < limit; i++) {
+        if ((next[i] || "").includes("得分")) { col = i; break; }
+      }
+      subjCols.push({ name: f.name, col });
+    });
+    break;
+  }
+  const scores = {};
+  if (nameCol === -1) return { subjects: [], scores };
+  if (!subjCols.length) subjCols.push({ name: "总分", col: nameCol + 1 });
+  for (let r = headIdx + 1; r < rows.length; r++) {
+    const row = rows[r];
+    const name = String(row[nameCol] || "").trim();
+    if (!/^[\u4e00-\u9fa5]{2,4}$/.test(name)) continue;
+    const rec = {};
+    subjCols.forEach(({ name: subj, col }) => {
+      const v = parseFloat(row[col]);
+      if (!isNaN(v)) rec[subj] = v;
+    });
+    if (Object.keys(rec).length) scores[name] = rec;
+  }
+  return { subjects: subjCols.map(x => x.name), scores };
+}
+function renderArchive() {
+  const chips = $("examChips");
+  chips.innerHTML = archive.exams.map((e, i) =>
+    '<span class="exam-chip">' + esc(e.name) + "（" + Object.keys(e.scores).length + '人）' +
+    '<button type="button" data-del-exam="' + i + '" title="删除这次考试">✕</button></span>'
+  ).join("") || '<span class="hint">还没有导入过考试，先导入第一次月考的成绩单。</span>';
+  const main = $("archiveMain");
+  if (!archive.exams.length) { main.innerHTML = ""; return; }
+  const students = [...new Set(archive.exams.flatMap(e => Object.keys(e.scores)))];
+  if (!students.includes(archiveStudent)) archiveStudent = students[0] || "";
+  const opts = sel => archive.exams.map((e, i) =>
+    '<option value="' + i + '"' + (i === sel ? " selected" : "") + ">" + esc(e.name) + "</option>").join("");
+  const aIdx = archive.exams.length >= 2 ? archive.exams.length - 2 : 0;
+  const bIdx = archive.exams.length - 1;
+  let html = '<div class="toolbar no-print" style="margin-top:14px">' +
+    "<b>两次考试对比</b>" +
+    '<div class="row" style="margin-top:10px"><select id="cmpA">' + opts(aIdx) + "</select>" +
+    '<span>→</span><select id="cmpB">' + opts(bIdx) + "</select></div>" +
+    '<div id="cmpOut"></div></div>';
+  html += '<div class="no-print" style="margin-top:18px"><b>点开一个学生看档案</b>' +
+    '<div class="stu-grid">' + students.map(n =>
+      '<button type="button" data-stu="' + esc(n) + '" aria-pressed="' +
+      (n === archiveStudent) + '">' + esc(n) + "</button>").join("") + "</div></div>";
+  html += '<div id="stuOut"></div>';
+  main.innerHTML = html;
+  renderCompare();
+  renderStudent();
+}
+function renderCompare() {
+  const out = $("cmpOut"); if (!out) return;
+  const A = archive.exams[+$("cmpA").value], B = archive.exams[+$("cmpB").value];
+  if (!A || !B) { out.innerHTML = ""; return; }
+  const subjects = [...new Set([...A.subjects, ...B.subjects])];
+  const names = [...new Set([...Object.keys(A.scores), ...Object.keys(B.scores)])];
+  let html = '<div class="table-wrap"><table><tr><th>姓名</th>' +
+    subjects.map(su => "<th>" + esc(su) + "</th>").join("") + "</tr>";
+  names.forEach(n => {
+    html += "<tr><td><b>" + esc(n) + "</b></td>" + subjects.map(su => {
+      const av = A.scores[n] ? A.scores[n][su] : null;
+      const bv = B.scores[n] ? B.scores[n][su] : null;
+      return "<td>" + fmtScore(bv) + diffHtml(bv, av) + "</td>";
+    }).join("") + "</tr>";
+  });
+  html += "</table></div><p class=\"hint\" style=\"margin-top:8px\">数字是「" + esc(B.name) +
+    "」的分数，箭头是和「" + esc(A.name) + "」比涨了还是降了。</p>";
+  out.innerHTML = html;
+}
+function renderStudent() {
+  const out = $("stuOut"); if (!out) return;
+  const n = archiveStudent;
+  if (!n) { out.innerHTML = ""; return; }
+  const subjects = [...new Set(archive.exams.flatMap(e => e.subjects))];
+  let html = '<div class="log-card"><h3>🗂️ ' + esc(n) + " 的档案</h3>" +
+    '<div class="table-wrap"><table><tr><th>考试</th>' +
+    subjects.map(su => "<th>" + esc(su) + "</th>").join("") + "</tr>";
+  archive.exams.forEach((e, i) => {
+    const prev = i > 0 ? archive.exams[i - 1] : null;
+    html += "<tr><td><b>" + esc(e.name) + "</b></td>" + subjects.map(su => {
+      const v = e.scores[n] ? e.scores[n][su] : null;
+      const pv = prev && prev.scores[n] ? prev.scores[n][su] : null;
+      return "<td>" + fmtScore(v) + diffHtml(v, pv) + "</td>";
+    }).join("") + "</tr>";
+  });
+  html += "</table></div>";
+  const notes = (archive.notes[n] || []).slice().sort((x, y) => x.date < y.date ? 1 : -1);
+  html += '<h4 style="margin:16px 0 4px">记事</h4>';
+  html += notes.length ? notes.map((t, i) =>
+    '<div class="note-item"><span class="nd">' + esc(t.date) + "</span><span>" + esc(t.text) +
+    '</span><button type="button" data-del-note="' + i + '">删除</button></div>').join("")
+    : '<p class="hint">还没有记事。</p>';
+  html += '<div class="row no-print" style="margin-top:12px">' +
+    '<input type="date" id="noteDate">' +
+    '<input type="text" id="noteText" placeholder="记一件事，如：作弊被抓 / 数学进步奖" style="flex:1;min-width:180px">' +
+    '<button class="primary" id="noteAdd" type="button">记下来</button></div></div>';
+  out.innerHTML = html;
+  const nd = $("noteDate");
+  if (nd) nd.value = new Date().toISOString().slice(0, 10);
+  $("noteAdd").addEventListener("click", () => {
+    const text = $("noteText").value.trim();
+    if (!text) { aStatus("先写记事内容。", true); return; }
+    (archive.notes[n] = archive.notes[n] || []).push(
+      { date: $("noteDate").value || new Date().toISOString().slice(0, 10), text });
+    saveArchive(archive); renderStudent(); aStatus("已记到 " + n + " 的档案里。");
+  });
+  out.querySelectorAll("[data-del-note]").forEach(b =>
+    b.addEventListener("click", () => {
+      const sorted = (archive.notes[n] || []).slice().sort((x, y) => x.date < y.date ? 1 : -1);
+      const target = sorted[+b.dataset.delNote];
+      archive.notes[n] = archive.notes[n].filter(t => t !== target);
+      saveArchive(archive); renderStudent();
+    }));
+}
+$("archiveMain").addEventListener("click", e => {
+  const stu = e.target.closest("[data-stu]");
+  if (stu) { archiveStudent = stu.dataset.stu; renderArchive(); }
+});
+$("archiveMain").addEventListener("change", e => {
+  if (e.target.id === "cmpA" || e.target.id === "cmpB") renderCompare();
+});
+$("examChips").addEventListener("click", e => {
+  const b = e.target.closest("[data-del-exam]");
+  if (!b) return;
+  const ex = archive.exams[+b.dataset.delExam];
+  if (!confirm("删除「" + ex.name + "」的全部成绩？记事不受影响。")) return;
+  archive.exams.splice(+b.dataset.delExam, 1);
+  saveArchive(archive); renderArchive(); aStatus("已删除「" + ex.name + "」。");
+});
+$("examImportBtn").addEventListener("click", () => {
+  const f = $("examFile"); f.value = ""; f.click();
+});
+$("examFile").addEventListener("change", async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const btn = $("examImportBtn");
+  btn.textContent = "📥 导入中…";
+  try {
+    let subjects, scores;
+    if (/\.(xlsx|xls|csv)$/i.test(file.name)) {
+      aStatus("正在读取成绩单…");
+      ({ subjects, scores } = await parseSpreadsheetDetailed(file));
+    } else {
+      aStatus("正在识别照片…第一次要下载识别包，约十几 MB。");
+      if (!window.Tesseract)
+        await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js");
+      if (!ocrWorker)
+        ocrWorker = await Tesseract.createWorker("chi_sim+eng", 1, {
+          logger: m => {
+            if (m.status === "recognizing text")
+              aStatus("正在识别照片… " + Math.round(m.progress * 100) + "%");
+          }
+        });
+      await ocrWorker.setParameters({ tessedit_pageseg_mode: "6" });
+      const prepared = await preprocessImage(file).catch(() => file);
+      const { data } = await ocrWorker.recognize(prepared);
+      subjects = ["总分"]; scores = {};
+      parseOcrText(data.text).forEach(line => {
+        const m = line.match(/^([\u4e00-\u9fa5]{2,4})\s+([\d.]+)$/);
+        if (m) scores[m[1]] = { "总分": parseFloat(m[2]) };
+      });
+    }
+    const count = Object.keys(scores).length;
+    if (!count) {
+      aStatus("没读到成绩。Excel 文件最准，确认表头有「姓名」和各科名称。", true);
+      return;
+    }
+    const name = $("examName").value.trim() ||
+      "第" + (archive.exams.length + 1) + "次考试";
+    const exist = archive.exams.findIndex(x => x.name === name);
+    const exam = { name, date: new Date().toISOString().slice(0, 10), subjects, scores };
+    if (exist !== -1) {
+      if (!confirm("已经有「" + name + "」了，覆盖它吗？")) return;
+      archive.exams[exist] = exam;
+    } else archive.exams.push(exam);
+    saveArchive(archive);
+    $("examName").value = "";
+    renderArchive();
+    aStatus("导入成功：「" + name + "」" + count + " 人，" +
+      subjects.join("、") + " 都存好了。");
+  } catch (err) {
+    aStatus("导入没成功，检查网络或换 Excel 文件再试。", true);
+  } finally { btn.textContent = "📥 导入这次成绩"; }
+});
+$("examFile").addEventListener("cancel", () => aStatus("没选文件，点按钮重新选。"));
+$("backupBtn").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(archive, null, 2)],
+    { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "班务盒子-学生档案备份.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  aStatus("备份已导出，存到网盘或发给自己，换手机时导入回来。");
+});
+$("restoreBtn").addEventListener("click", () => {
+  const f = $("restoreFile"); f.value = ""; f.click();
+});
+$("restoreFile").addEventListener("change", async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (!data || !Array.isArray(data.exams)) throw new Error("bad");
+    if (!confirm("导入备份会覆盖当前档案（" + archive.exams.length +
+        " 次考试 → " + data.exams.length + " 次），继续吗？")) return;
+    archive = { exams: data.exams, notes: data.notes || {} };
+    saveArchive(archive); renderArchive();
+    aStatus("备份导入成功：" + archive.exams.length + " 次考试。");
+  } catch (_) { aStatus("这个文件不是班务盒子的备份。", true); }
+});
+renderArchive();
 
 /* Hero 座位预览 */
 (function(){
