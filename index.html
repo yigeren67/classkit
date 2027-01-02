@@ -512,6 +512,30 @@
   .ls-box{background:#fff;border:1px solid var(--line);border-radius:16px;padding:6px 16px 16px}
   .ls-box summary{font-size:16px;font-weight:700;color:var(--board);padding:10px 0;cursor:pointer}
   @media (max-width:760px){ .ls-types{grid-template-columns:repeat(2,1fr)} }
+  /* 身份选择：班主任全功能，普通老师只看学生档案+课时记录 */
+  .role-mask{position:fixed;inset:0;background:rgba(18,32,26,.72);z-index:60;
+    display:flex;align-items:center;justify-content:center;padding:20px}
+  .role-mask[hidden]{display:none}
+  .role-card{background:#fff;border-radius:22px;max-width:420px;width:100%;
+    padding:28px 24px 22px;text-align:center;position:relative;
+    box-shadow:0 24px 60px rgba(0,0,0,.35)}
+  .role-card h2{margin:0 0 6px;font-size:23px;color:var(--board)}
+  .role-card p{margin:0 0 18px;color:var(--muted);font-size:14.5px}
+  .role-card .role-btn{display:block;width:100%;text-align:left;border-radius:16px;
+    padding:16px 18px;margin-top:12px;background:#fff;border:1.5px solid var(--board);
+    color:var(--ink);cursor:pointer}
+  .role-card .role-btn b{display:block;font-size:18px;color:var(--board)}
+  .role-card .role-btn span{font-size:13.5px;color:var(--muted)}
+  .role-card .role-btn:active{background:var(--board)}
+  .role-card .role-btn:active b,.role-card .role-btn:active span{color:#fff}
+  .role-close{position:absolute;top:10px;right:14px;border:0;background:none;
+    font-size:22px;color:var(--muted);cursor:pointer;padding:4px}
+  .role-switch{border:1px solid rgba(247,243,227,.4);background:none;color:inherit;
+    border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer}
+  body[data-role="teacher"] #tabs{grid-template-columns:repeat(2,1fr)}
+  body[data-role="teacher"] #tabs button:not([data-tab="archive"]):not([data-tab="lesson"]),
+  body[data-role="teacher"] .feat:not([data-feat="archive"]):not([data-feat="lesson"]),
+  body[data-role="teacher"] .preview{display:none}
 </style>
 </head>
 <body>
@@ -520,7 +544,8 @@
     <a class="logo" href="#top">班务盒子<span>ClassKit</span></a>
     <div class="nav-links">
       <a href="#tool">打开工具</a>
-      <a href="#features">八个工具</a>
+      <a href="#features" id="navFeatures">八个工具</a>
+      <button type="button" class="role-switch" id="roleSwitch">切换身份</button>
       <a href="#how">怎么用</a>
       <a href="#faq">常见问题</a>
       <a class="star-btn" href="https://github.com/yigeren67/classkit" target="_blank" rel="noopener">⭐ GitHub</a>
@@ -528,14 +553,24 @@
   </div>
 </nav>
 
+<div class="role-mask" id="roleMask" hidden>
+  <div class="role-card" role="dialog" aria-modal="true" aria-label="选择身份">
+    <button type="button" class="role-close" id="roleClose" aria-label="关闭" hidden>×</button>
+    <h2>你是班主任还是普通老师？</h2>
+    <p>选一次就记住，下次打开不用再选，之后也能随时切换。</p>
+    <button type="button" class="role-btn" data-role-choice="head"><b>🧑‍🏫 班主任</b><span>八个工具全显示：分组、座位、值日、签到、奖状、日志、档案、课时</span></button>
+    <button type="button" class="role-btn" data-role-choice="teacher"><b>📚 普通老师</b><span>只显示学生档案和课时记录，页面更干净</span></button>
+  </div>
+</div>
+
 <div class="wrap" id="top">
   <header class="hero">
     <div>
       <h1>班务盒子<span class="en">CLASSKIT</span></h1>
       <p class="slogan">名单粘进来，表格排出来。</p>
-      <p class="sub">班长和学委的免费工具箱。一份名单，随机分组、座位表、值日表、签到表、批量奖状、班级日志、学生档案、课时记录，点一下就排好。</p>
+      <p class="sub" id="heroSub">班长和学委的免费工具箱。一份名单，随机分组、座位表、值日表、签到表、批量奖状、班级日志、学生档案、课时记录，点一下就排好。</p>
       <div class="cta">
-        <a class="main" href="#tool">开始排表</a>
+        <a class="main" href="#tool" id="heroCta">开始排表</a>
         <a class="ghost" href="#tool" id="heroSample">载入示例看看</a>
       </div>
       <div class="chips">
@@ -823,7 +858,7 @@
     <h2 class="title">一个盒子，八件工具</h2>
     <p class="lead">都是班里每周真要排的表。以前在 Excel 里折腾半小时，现在粘贴名单点一下。</p>
 
-    <div class="feat">
+    <div class="feat" data-feat="group">
       <div class="feat-txt">
         <h3>🎲 随机分组</h3>
         <p>小组作业、课堂讨论、运动会分队。可以纯随机分，也可以带上成绩均衡分：每组都有成绩好的带成绩弱的，各组平均分尽量接近，老师最爱这种分法。</p>
@@ -831,7 +866,7 @@
       <div class="mock"><b>第 1 组（7 人）</b><br>张子涵、李雨桐、王浩然、刘思远…<br><b>第 2 组（7 人）</b><br>陈嘉怡、杨俊杰、黄欣怡、周子墨…</div>
     </div>
 
-    <div class="feat flip">
+    <div class="feat flip" data-feat="seat">
       <div class="feat-txt">
         <h3>🪑 排座位</h3>
         <p>格局不用填数字：手指滑一滑，涂出你们教室真实的样子，连在一起是同桌，空开是过道。排法有随机、好带差同桌、按成绩从前到后，导出图片发群里。</p>
@@ -839,7 +874,7 @@
       <div class="mock"><b>讲台</b> 在最前面<br>手指滑出格局，过道同桌都算数<br>空位自动标好，导出 PNG 图片</div>
     </div>
 
-    <div class="feat">
+    <div class="feat" data-feat="duty">
       <div class="feat-txt">
         <h3>🧹 值日表</h3>
         <p>排几周、每天几个人，填两个数字就行。按名单顺序轮排，每个人轮到的次数尽量平均，不重不漏，不用再手动对日期。</p>
@@ -847,7 +882,7 @@
       <div class="mock"><b>第 1 周</b>　周一 张子涵、李雨桐…<br><b>第 2 周</b>　周一 陈嘉怡、杨俊杰…<br>一键复制，发到班群公示</div>
     </div>
 
-    <div class="feat flip">
+    <div class="feat flip" data-feat="sign">
       <div class="feat-txt">
         <h3>✍️ 签到表</h3>
         <p>早自习、晚自习、活动签到。生成带日期列的标准表格，打印出来直接签，序号姓名都排好了。</p>
@@ -855,7 +890,7 @@
       <div class="mock"><b>班级签到表</b><br>序号 · 姓名 · 日期列 × 5<br>打印或存成 PDF 都行</div>
     </div>
 
-    <div class="feat">
+    <div class="feat" data-feat="cert">
       <div class="feat-txt">
         <h3>🏆 批量奖状</h3>
         <p>期末发奖最磨人的就是一张张改名字。填好奖项和落款，名单里每人自动生成一张，打印时一张一页。</p>
@@ -863,7 +898,7 @@
       <div class="mock"><b>奖状</b><br>张子涵 同学：荣获「三好学生」称号…<br>40 个人，40 张，一次生成</div>
     </div>
 
-    <div class="feat flip">
+    <div class="feat flip" data-feat="log">
       <div class="feat-txt">
         <h3>📒 班级日志</h3>
         <p>点名字标记请假，应到实到自动算；今日大事可以勾选每日新闻，也可以自己写。生成一张日志卡，复制发群里。</p>
@@ -871,7 +906,7 @@
       <div class="mock"><b>班级日志</b> 应到 44 · 实到 <b>42</b><br>请假：张三、李四<br>今日大事：运动会报名截止</div>
     </div>
 
-    <div class="feat">
+    <div class="feat" data-feat="archive">
       <div class="feat-txt">
         <h3>🗂️ 学生档案</h3>
         <p>每次月考导入一次成绩单，总分和各科都存下来。选两次考试，全班每科涨了降了多少一目了然；点开某个学生，他历次成绩走势和记事一页看全。</p>
@@ -879,7 +914,7 @@
       <div class="mock"><b>任希杰</b> 第一次月考 542 → 第二次 568 <span class="up">↑26</span><br>数学 98 → 112 <span class="up">↑14</span> · 英语 105 → 101 <span class="down">↓4</span><br>记事：3月2号作弊</div>
     </div>
 
-    <div class="feat flip">
+    <div class="feat flip" data-feat="lesson">
       <div class="feat-txt">
         <h3>⏰ 课时记录</h3>
         <p>校内老师的课时账本。固定周课表设一次，每天自动记；代课、请假、调休点那天改一下。正课、自习、代课、晚自习各多少节、多少钱，月底自动汇总；老师之间互相调课有账本，谁欠谁几节一目了然，还课自动抵消。</p>
@@ -1267,6 +1302,36 @@ $("tabs").addEventListener("click", e => {
     p.classList.toggle("on", p.id === "panel-" + btn.dataset.tab));
   setStatus("");
 });
+
+/* ---- 身份：第一次选，记住；班主任全功能，普通老师只看档案+课时 ---- */
+(function(){
+  const KEY = "classkit-role-v1";
+  const HEAD_SUB = "班长和学委的免费工具箱。一份名单，随机分组、座位表、值日表、签到表、批量奖状、班级日志、学生档案、课时记录，点一下就排好。";
+  const TEACHER_SUB = "普通老师的免费工具箱。学生档案看历次成绩变化，课时记录算清节数和课时费，数据只存本机。";
+  let role = null;
+  try { role = localStorage.getItem(KEY); } catch (_) {}
+  function apply(r){
+    role = r;
+    try { localStorage.setItem(KEY, r); } catch (_) {}
+    document.body.dataset.role = r;
+    $("roleMask").hidden = true;
+    $("roleSwitch").textContent = (r === "teacher" ? "普通老师" : "班主任") + " · 切换";
+    $("navFeatures").textContent = r === "teacher" ? "两个工具" : "八个工具";
+    $("heroSub").textContent = r === "teacher" ? TEACHER_SUB : HEAD_SUB;
+    $("heroCta").textContent = r === "teacher" ? "开始使用" : "开始排表";
+    if (r === "teacher")
+      document.querySelector('[data-tab="archive"]').click();
+  }
+  document.querySelectorAll("[data-role-choice]").forEach(b =>
+    b.addEventListener("click", () => apply(b.dataset.roleChoice)));
+  $("roleSwitch").addEventListener("click", () => {
+    $("roleClose").hidden = false;
+    $("roleMask").hidden = false;
+  });
+  $("roleClose").addEventListener("click", () => { $("roleMask").hidden = true; });
+  if (role === "head" || role === "teacher") apply(role);
+  else { $("roleClose").hidden = true; $("roleMask").hidden = false; }
+})();
 
 /* ---- 随机分组 ---- */
 let groupText = "";
